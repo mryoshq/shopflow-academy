@@ -3,6 +3,17 @@ import { AnimatePresence, motion } from "motion/react";
 import { Box, Button, Code, Flex, Input, NativeSelect, SegmentGroup, Stack, Tabs, Text } from "@chakra-ui/react";
 import { columnInfo, columns, money, refs, type Line } from "./model";
 import { chapters, decisionLabels, questions, rules, type State, type Tab } from "./content";
+import { CACHE_KEY, sqlAmount } from "./part2";
+
+/** The six fields of the events (section 3 of the subject of axes 3 and 4). */
+const eventFields = [
+  ["device_id", "Capteur ou appareil émetteur. Avec event_id, il forme l’identité."],
+  ["event_id", "Identifiant de l’événement, ASCII : lettres, chiffres, - ou _."],
+  ["contract_id", "Entier positif, hors booléens, parmi les contrats réellement acceptés."],
+  ["event_type", "withdrawal, return, incident, failure ou position."],
+  ["observed_at", "Instant UTC réel, YYYY-MM-DDTHH:MM:SSZ : le temps métier."],
+  ["payload", "Objet JSON. Pour position : latitude et longitude, et rien d’autre."],
+] as const;
 import { Icon } from "./icons";
 import { EASE } from "./hooks";
 
@@ -229,20 +240,120 @@ export function Inspector(p: InspectorProps) {
           Le traitement étudiant doit d’abord être complété et connecté à une base dédiée. Un volume plus faible est autorisé. Les fichiers sont conservés : arrêtez le générateur après la démonstration.
         </Text>
       </Stack>
+    ) : p.scene === 6 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">Six champs, pas un de plus.</Text>
+        <details className="column-guide" open>
+          <summary>Les champs d’un événement</summary>
+          {eventFields.map(([k, v]) => (
+            <div key={k}>
+              <code>{k}</code>
+              <p>{v}</p>
+            </div>
+          ))}
+        </details>
+        <Note title="Rejeter une ligne, pas un contrat.">Contrairement aux locations, un événement invalide est rejeté seul. Les événements valides du même lot sont conservés.</Note>
+        <Text fontSize="sm" color="app.muted">
+          L’empreinte du fichier est vérifiée avant toute écriture. Les sources et les motifs de rejet sont conservés.
+        </Text>
+      </Stack>
+    ) : p.scene === 7 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">Un document MongoDB</Text>
+        <Code display="block" whiteSpace="pre" overflowX="auto" p="2" fontSize="2xs" tabIndex={0} role="region" aria-label="Exemple de document MongoDB">
+          {`{
+  "_id": { "device_id": "sim-01",
+           "event_id": "…-000002-2" },
+  "contract_id": 3,
+  "event_type": "incident",
+  "observed_at": "2026-11-01T00:22:00Z",
+  "observed_ts": ISODate("2026-11-01T00:22:00Z"),
+  "payload": {}, "lot": 2
+}`}
+        </Code>
+        <Text fontSize="sm" color="app.muted">
+          observed_at d’origine est conservé ; la date stockée en est la conversion documentée.
+        </Text>
+        <Note title="Le dernier événement">tri observed_at, _id.device_id, _id.event_id décroissants, puis limite 1.</Note>
+        <Text fontSize="sm" color="app.muted">
+          Un validateur MongoDB ne vérifie pas à lui seul qu’un contract_id existe dans PostgreSQL : la vérification et la jointure sont dans Python.
+        </Text>
+      </Stack>
+    ) : p.scene === 8 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">Reconstruire, pas consommer</Text>
+        <Code display="block" whiteSpace="pre-wrap" p="2" fontSize="2xs">
+          {`DEL campusequip:v1:incidents
+ZADD campusequip:v1:incidents 1793492520 "3"
+ZADD campusequip:v1:incidents 1793492520 "12"
+ZRANGE campusequip:v1:incidents 0 -1 WITHSCORES`}
+        </Code>
+        <Text fontSize="sm" color="app.muted">
+          Score : l’instant de l’événement, en secondes. À score égal, Redis range les membres par ordre des octets : « 12 » avant « 3 ».
+        </Text>
+        <Note title="Une file avec acquittement est un bonus.">Redis Streams, pending et ACK : un mécanisme distinct de ce classement.</Note>
+      </Stack>
+    ) : p.scene === 9 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">Une clé, une date</Text>
+        <Code display="block" whiteSpace="pre-wrap" p="2" fontSize="2xs">
+          {`GET ${CACHE_KEY}
+SET ${CACHE_KEY} "${sqlAmount(false)}" EX 60
+DEL ${CACHE_KEY}`}
+        </Code>
+        <Text fontSize="sm" color="app.muted">
+          Préfixe et nom de clé : un exemple. Choisissez les vôtres et documentez-les. Le montant est stocké en texte décimal, sans flottant.
+        </Text>
+        <Note title="Un zéro lu n’est pas un zéro inventé.">Le 4 novembre, PostgreSQL répond 0.00 : un seul contrat draft. Sans PostgreSQL, la lecture renvoie une erreur.</Note>
+      </Stack>
+    ) : p.scene === 10 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">Des reprises par catégorie</Text>
+        <dl className="definition-list">
+          <dt>Réseau, délai</dt>
+          <dd>retry borné</dd>
+          <dt>Structure, empreinte</dt>
+          <dd>action explicite</dd>
+          <dt>Conflit de lot</dt>
+          <dd>échec et alerte</dd>
+          <dt>Retries</dt>
+          <dd>2, espacés de 30 s</dd>
+        </dl>
+        <Text fontSize="sm" color="app.muted">
+          Planification en UTC, catchup désactivé : un changement de calendrier n’est pas un changement des entrées. Le scan des lots READY reste nécessaire.
+        </Text>
+        <Note title="Un seul consommateur">Le surveilleur des axes 1 et 2 reste un mode de lancement alternatif, jamais en même temps qu’Airflow sur les mêmes lots.</Note>
+      </Stack>
+    ) : p.scene === 11 ? (
+      <Stack gap="3">
+        <Text fontWeight="semibold">L’hypertable des tentatives</Text>
+        <Code display="block" whiteSpace="pre-wrap" p="2" fontSize="2xs">
+          {`SELECT time_bucket('5 minutes', observed_at) AS fenetre,
+       count(*) AS tentatives,
+       count(*) FILTER (WHERE statut = 'failed') AS erreurs,
+       avg(duree_ms) AS duree_moyenne
+FROM tentatives WHERE task_id = $1
+GROUP BY fenetre`}
+        </Code>
+        <Text fontSize="sm" color="app.muted">
+          Les fenêtres vides n’apparaissent qu’avec un calendrier (generate_series) et une jointure externe. Clé unique : instant, dag_id, run_id, task_id, try_number.
+        </Text>
+        <Note title="Une mesure manquante n’est pas un succès.">Après un crash, une tentative sans observation reste inconnue. Annoncez les tâches non instrumentées.</Note>
+      </Stack>
     ) : (
       <Stack gap="3">
         <dl className="definition-list">
-          <dt>Remise</dt>
-          <dd>21 novembre 2026</dd>
+          <dt>Partie 1</dt>
+          <dd>remise le 21 novembre</dd>
+          <dt>Partie 2</dt>
+          <dd>remise et soutenance le 23 novembre</dd>
           <dt>Travail</dt>
           <dd>En binôme</dd>
-          <dt>Socle</dt>
-          <dd>10 points</dd>
-          <dt>Bonus</dt>
-          <dd>jusqu’à 5 points</dd>
+          <dt>Chaque partie</dt>
+          <dd>10 points + 5 de bonus</dd>
         </dl>
         <Text fontSize="sm" color="app.muted">
-          Cadre global des quatre axes : 20 + 10 bonus.
+          Projet complet : 20 + 10 bonus, soit 30/20 au maximum. Le cours prépare les calculs avec PostgreSQL et des observations fictives ; cette simulation ne prouve pas une exécution de votre laboratoire.
         </Text>
         <Button size="sm" variant="outline" alignSelf="flex-start" onClick={p.onSources}>
           <Icon name="file" size={14} /> Sources et sujet
@@ -316,7 +427,7 @@ export function Inspector(p: InspectorProps) {
         </Box>
       </Tabs.Root>
       <Flex align="center" gap="1.5" px="4" py="2.5" borderTopWidth="1px" borderColor="app.border" fontSize="xs" color="app.muted" flexShrink={0}>
-        <Icon name="book" size={13} /> Sujet corrigé · pages {c.pages}
+        <Icon name="book" size={13} /> {c.doc}
       </Flex>
     </Flex>
   );

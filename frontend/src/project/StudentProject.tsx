@@ -139,7 +139,7 @@ export function StudentProject({ navigate }: { navigate?: (path: string) => void
     {/* ADR-0051: the animation never comes before the action. */}
     {CAMPUSEQUIP_READY && <Flex as="section" aria-label={t("Animation CampusEquip")} gap="3" align="center" wrap="wrap" px={{ base: "5", md: "7" }} py="5" rounded="card" borderWidth="1px" borderColor="app.border" bg="app.surface">
       <Stack gap="0" flex="1" minW="48"><Text fontWeight="semibold">{t("Le voyage d’une location")}</Text>
-        <Text fontSize="sm" color="app.muted">{t("Sept étapes : un lot CampusEquip, des guichets jusqu’aux indicateurs.")}</Text></Stack>
+        <Text fontSize="sm" color="app.muted">{t("Treize étapes : les deux parties du projet, des guichets jusqu’à la soutenance.")}</Text></Stack>
       {navigate ? <Button variant="outline" colorPalette="brand" onClick={() => navigate("/campusequip/1")}>{t("Voir l’animation")}<Icon name="arrow-right" /></Button>
         : <Button variant="outline" colorPalette="brand" asChild><a href={href("/campusequip/1")}>{t("Voir l’animation")}<Icon name="arrow-right" /></a></Button>}
     </Flex>}

@@ -6,6 +6,9 @@ import { Icon } from "./icons";
 
 export interface PlayerProps {
   steps: Step[];
+  /** The current part: its steps are steps[from] to steps[to - 1]. */
+  from: number;
+  to: number;
   index: number;
   playing: boolean;
   /** A step waits for an action (« Reprendre le traitement »). */
@@ -47,7 +50,8 @@ export function Player(p: PlayerProps) {
   const playable = !step.explore;
   const endOfPlay = !p.steps[p.index + 1] || !!p.steps[p.index + 1].explore;
   const hint = step.explore ? "Explorez les interactions de cette étape" : p.blocked ? "Reprenez le traitement pour continuer" : p.playing ? "Le voyage est en cours" : "Espace ou flèches pour avancer";
-  const cls = (i: number) => "tick" + (i < p.index ? " past" : i === p.index ? " now" : "") + (i > 0 && p.steps[i].scene !== p.steps[i - 1].scene ? " gap" : "") + (p.steps[i].explore ? " explore" : "");
+  const cls = (i: number) => "tick" + (i < p.index ? " past" : i === p.index ? " now" : "") + (i > p.from && p.steps[i].scene !== p.steps[i - 1].scene ? " gap" : "") + (p.steps[i].explore ? " explore" : "");
+  const part = p.steps.slice(p.from, p.to);
   const fill = (i: number) => (i === p.index && p.playing && !p.blocked && !endOfPlay ? <i key={p.index + "-" + p.dwell} className="tick-fill" style={{ animationDuration: p.dwell + "ms" }} /> : null);
 
   return (
@@ -74,7 +78,7 @@ export function Player(p: PlayerProps) {
             {pad(step.scene + 1)} · {chapters[step.scene].title}
             <Text as="span" color="app.muted" fontWeight="normal">
               {" "}
-              · {pad(p.index + 1)}/{pad(p.steps.length)}
+              · {pad(p.index - p.from + 1)}/{pad(part.length)}
             </Text>
           </Text>
           {md && (
@@ -84,21 +88,24 @@ export function Player(p: PlayerProps) {
           )}
         </Flex>
         {p.touch ? (
-          // Twelve 44 px buttons cannot fit a phone: the timeline is a progress bar here.
+          // Thirty 44 px buttons cannot fit a phone: the timeline is a progress bar here.
           <Flex gap="3px" mt="1.5" h="14px" align="center" aria-hidden="true">
-            {p.steps.map((s, i) => (
-              <span key={s.key} className={cls(i)}>
-                <span className="bar">{fill(i)}</span>
+            {part.map((s, k) => (
+              <span key={s.key} className={cls(p.from + k)}>
+                <span className="bar">{fill(p.from + k)}</span>
               </span>
             ))}
           </Flex>
         ) : (
           <Flex gap="3px" mt="1.5" h="14px" align="center">
-            {p.steps.map((s, i) => (
-              <button key={s.key} type="button" className={cls(i)} onClick={() => p.onGo(i)} aria-label={`Séquence ${i + 1} : ${s.title}`} aria-current={i === p.index ? "step" : undefined} title={s.title}>
-                <span className="bar">{fill(i)}</span>
-              </button>
-            ))}
+            {part.map((s, k) => {
+              const i = p.from + k;
+              return (
+                <button key={s.key} type="button" className={cls(i)} onClick={() => p.onGo(i)} aria-label={`Séquence ${k + 1} : ${s.title}`} aria-current={i === p.index ? "step" : undefined} title={s.title}>
+                  <span className="bar">{fill(i)}</span>
+                </button>
+              );
+            })}
           </Flex>
         )}
       </Box>

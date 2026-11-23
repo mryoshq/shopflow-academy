@@ -101,6 +101,13 @@ def test_a_lesson_opens_the_campusequip_experience_at_a_step_without_course_valu
     refused = compile_files({"00-cours.md": HEADER, "10-m.md": module(with_file)}, {"experiences/voyage.json": json.dumps(VALUES).encode()})
     assert any("n'est accepté que pour `experience: voyage`" in issue.message for issue in refused.errors), [i.message for i in refused.errors]
     adapter = TypeAdapter(DisplayData)
-    assert adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": 7}).scene == 7
-    with pytest.raises(ValidationError):
-        adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": 8})
+    # Thirteen steps: part 1 (axes 1 and 2) then part 2 (axes 3 and 4) of the project.
+    assert adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": 13}).scene == 13
+    for bad in (0, 14):
+        with pytest.raises(ValidationError):
+            adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": bad})
+    beyond = lesson("  scene: 14\n").replace("experience: voyage", "experience: campusequip")
+    refused = compile_files({"00-cours.md": HEADER, "10-m.md": module(beyond)}, {})
+    assert refused.errors, "a step beyond 13 is refused"
+    too_far = compile_files({"00-cours.md": HEADER, "10-m.md": module(lesson("  scene: 9\n"))}, {})
+    assert any("de 1 à 7 pour `experience: voyage`" in issue.message for issue in too_far.errors), [i.message for i in too_far.errors]

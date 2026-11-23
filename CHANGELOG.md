@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-08 — CampusEquip : partie 2 du projet, axes 3 et 4 (`feat/campusequip-partie2`, ADR-0044)
+
+- L'expérience « Le voyage d'une location » passe de 7 à 13 étapes : 1 à 6 pour la partie 1 (inchangées), 7 à 12 pour la partie 2, 13 pour les preuves, le barème, les bonus et la soutenance. L'ancienne étape 7 (« La suite ») est remplacée.
+- Partie 2 animée étape par étape : événements décidés un par un (copie, conflit, rejet, rejeu), historique MongoDB et ses trois lectures, classement Redis des incidents, cache du montant avec TTL et pannes, DAG Airflow avec retries et reprises, tentatives mesurées par fenêtres de cinq minutes.
+- Les lots 1 et 2 sont ceux du générateur du kit (mêmes octets, empreintes vérifiées par un test). Le sujet et le kit restent dans le cours : aucune copie publiée.
+- Leçons : `scene` de 1 à 13 pour `experience: campusequip` (1 à 7 pour le voyage). Adresses `#/campusequip/1` à `#/campusequip/13`.
+- Glossaire commun aux deux parties ; « Sources et sujet » décrit les deux parties et leurs dates.
+- Aucune migration, aucune nouvelle dépendance. Après fusion : `docker compose build frontend backend`, `up -d --wait`, recharger la page.
+
 ## 2026-11-08 — CampusEquip : animation améliorée et accent vert (`feat/campusequip-motion`, ADR-0044)
 
 - Nouvelle version de l'expérience « Le voyage d'une location », même traitement que le voyage : sept étapes animées avec `motion`, une barre de lecture pour toutes les séquences, panneau « Comprendre le détail ».

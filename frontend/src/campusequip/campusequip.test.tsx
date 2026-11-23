@@ -12,13 +12,17 @@ import CampusEquipPage from "./CampusEquipPage"
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.documentElement.classList.remove("reduce-motion") })
 
-it("reads #/campusequip and #/campusequip/<step> (1 to 7), for students and teachers; both experiences are full width", () => {
+it("reads #/campusequip and #/campusequip/<step> (1 to 13: both parts), for students and teachers; both experiences are full width", () => {
   expect(stepFrom("#/campusequip")).toBe(1)
   expect(stepFrom("#/campusequip/7")).toBe(7)
-  expect(stepFrom("#/campusequip/8")).toBeNull()
+  expect(stepFrom("#/campusequip/13")).toBe(13)
+  expect(stepFrom("#/campusequip/14")).toBeNull()
+  expect(stepFrom("#/campusequip/0")).toBeNull()
   expect(parseRoute("#/campusequip/3")).toEqual({ name: "campusequip", step: 3 })
+  expect(parseRoute("#/campusequip/12")).toEqual({ name: "campusequip", step: 12 })
   expect(teacherRoute("#/campusequip/5")).toEqual({ view: "campusequip", sub: "5", params: {} })
-  expect(isExperience("#/campusequip/2") && isExperience("#/voyage") && !isExperience("#/projet")).toBe(true)
+  expect(teacherRoute("#/campusequip/13")).toEqual({ view: "campusequip", sub: "13", params: {} })
+  expect(isExperience("#/campusequip/2") && isExperience("#/campusequip/13") && isExperience("#/voyage") && !isExperience("#/projet") && !isExperience("#/campusequip/14")).toBe(true)
 })
 
 it("opens the step of the address, reports the step reached, and serves its files from /experiences/campusequip/", async () => {

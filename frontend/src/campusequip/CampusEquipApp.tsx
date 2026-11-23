@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Badge, Box, Button, CloseButton, Drawer, Flex, HStack, Heading, IconButton, NativeSelect, Portal, SegmentGroup, Text, VisuallyHidden } from "@chakra-ui/react";
 import { batches, commit, emptyDB, money, analyze, scenarios, snapshot, totals, type DB, type Scenario } from "./model";
-import { FLOW_MS, STEP_MS, chapters, failed, modified, pad, scenarioOf, scenarioOrigin, scenarioShort, timeline, type Modal, type Tab } from "./content";
+import { FLOW_MS, PART2, STEP_MS, chapters, failed, modified, pad, partOf, scenarioOf, scenarioOrigin, scenarioShort, timeline, type Metric, type Modal, type Tab } from "./content";
 import { Icon } from "./icons";
 import { Count, Kicker, Tip } from "./ui";
 import { EASE, useAcademyReducedMotion, useFrameBox, useMedia } from "./hooks";
@@ -12,18 +12,25 @@ import { Quality } from "./Quality";
 import { Transaction } from "./Transaction";
 import { Indicators } from "./Indicators";
 import { Flow, type FlowEntry } from "./Flow";
-import { Future } from "./Future";
+import { Events } from "./Events";
+import { History } from "./History";
+import { Incidents } from "./Incidents";
+import { Cache } from "./Cache";
+import { Orchestration } from "./Orchestration";
+import { Attempts } from "./Attempts";
+import { Proofs } from "./Proofs";
 import { Inspector } from "./Inspector";
 import { Player } from "./Player";
 import { Dialogs } from "./Dialogs";
 
-const clampStep = (n: number) => Math.min(7, Math.max(1, Math.round(n) || 1));
+const clampStep = (n: number) => Math.min(chapters.length, Math.max(1, Math.round(n) || 1));
 
 /**
  * « Le voyage d'une location », the CampusEquip experience of the final project (ADR-0044).
  * It fills the space its host leaves (below the header, beside the sidebar) without page scroll, follows the
  * Academy theme with its own green accent (light, dark, Catppuccin), keeps its dialogs inside itself
- * (presentation mode), and reports the current step so the address follows it (#/campusequip/<1-7>), both ways.
+ * (presentation mode), and reports the current step so the address follows it (#/campusequip/<1-13>), both ways.
+ * Steps 1 to 6 follow part 1 of the project (axes 1 and 2), steps 7 to 12 part 2 (axes 3 and 4), step 13 the proofs.
  */
 export default function CampusEquipApp({ initialStep = 1, onStep }: { initialStep?: number; onStep?: (step: number) => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -33,12 +40,13 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
   const [reducedChoice, setReducedChoice] = useState<boolean | null>(null);
   const reduced = reducedChoice ?? systemReduced;
   const w = box.w;
-  const tier = { sm: w >= 480, md: w >= 768, lg: w >= 1024, xl: w >= 1180, xxl: w >= 1440, wideHeader: w >= 1280, oneRow: w >= 980 };
+  // Thirteen steps share the header: the title shows from 1180 px, text buttons from 1440 px, the step label from 1600 px.
+  const tier = { sm: w >= 480, md: w >= 768, lg: w >= 1024, xl: w >= 1180, xxl: w >= 1440, wideHeader: w >= 1440, oneRow: w >= 980, label: w >= 1600 };
   // Phone browsers leave little height once their bars and the Academy header are drawn: the header keeps
   // only the steps, and the stage toolbar and the figures move into the player menu.
   const compact = touch && !tier.md && box.h < 700;
-  // Seven 44 px step buttons need about 324 px (a teacher page on a small phone has less).
-  const stepsFit = !touch || w - (tier.md ? 32 : 16) >= chapters.length * 44;
+  // Thirteen 44 px step buttons and the part mark need about 590 px: phones get a list instead.
+  const stepsFit = !touch || w - (tier.md ? 32 : 16) >= chapters.length * 44 + 16;
   const inlineInspector = tier.xl;
 
   const [scenario, setScenario] = useState<Scenario>("normal");
@@ -68,6 +76,8 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
   const [flowPlaying, setFlowPlaying] = useState(false);
   const [profile, setProfile] = useState("mixte");
   const [history, setHistory] = useState<FlowEntry[]>([]);
+  // The figures of a part 2 stage, reported by the stage itself.
+  const [stageMetrics, setStageMetrics] = useState<Metric[] | null>(null);
 
   const i = Math.min(index, steps.length - 1);
   const step = steps[i];
@@ -77,7 +87,12 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
   const endOfPlay = !steps[i + 1] || !!steps[i + 1].explore;
   const firstOfScene = steps.findIndex((s) => s.scene === scene);
   const inScene = steps.filter((s) => s.scene === scene).length;
-  const phase = scene === 2 ? i - firstOfScene : 2;
+  const seq = i - firstOfScene;
+  const phase = scene === 2 ? seq : 2;
+  // The player shows the steps of the current part only.
+  const part = partOf(scene);
+  const partStart = part === 1 ? 0 : steps.findIndex((s) => s.scene === PART2);
+  const partEnd = part === 1 ? steps.findIndex((s) => s.scene === PART2) : steps.length;
   const line = state.report.lines.find((l) => l.sourceRow === row) ?? state.report.lines[0];
   const bad = failed(state.status) && scene >= 2 && scene <= 3;
   const dwell = STEP_MS / speed;
@@ -136,12 +151,12 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
     setFlowPlaying(false);
     setFilter("all");
     setRow(2);
-    setIndex(0);
+    setIndex(partStart);
   }
   function togglePlay() {
     if (step.explore) return;
     if (!playing && endOfPlay) {
-      setIndex(0);
+      setIndex(partStart);
       setPlaying(true);
       return;
     }
@@ -215,6 +230,7 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
   }, []);
 
   const c = chapters[scene];
+  const p2 = scene >= PART2;
   const displayDB = scene === 5 ? flowDB : state.db;
   const stats = totals(displayDB);
   const added = scene === 5 ? (history.at(-1)?.added ?? 0) : state.added;
@@ -260,10 +276,21 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
     <nav className="steps stacked" aria-label="Étapes du voyage">
       <NativeSelect.Root size="sm" flex="1">
         <NativeSelect.Field aria-label="Étape" value={scene} onChange={(e) => jump(Number(e.currentTarget.value))}>
-          {chapters.map((s, n) => (
-            <option key={s.title} value={n}>
-              {pad(n + 1)} · {s.title}
-            </option>
+          {(
+            [
+              [1, "Partie 1 · axes 1 et 2"],
+              [2, "Partie 2 · axes 3 et 4"],
+            ] as const
+          ).map(([k, label]) => (
+            <optgroup key={k} label={label}>
+              {chapters.map((s, n) =>
+                s.part === k ? (
+                  <option key={s.title} value={n}>
+                    {pad(n + 1)} · {s.title}
+                  </option>
+                ) : null,
+              )}
+            </optgroup>
           ))}
         </NativeSelect.Field>
         <NativeSelect.Indicator />
@@ -274,12 +301,12 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
       {chapters.map((s, n) => {
         const now = scene === n;
         const done = scene > n;
-        const label = now && tier.xl;
+        const label = now && tier.label;
         return (
           <Fragment key={s.title}>
-            {n > 0 && <span className={"step-link" + (scene >= n ? " on" : "")} />}
-            <Tip label={`${pad(n + 1)} · ${s.title} — ${s.sub}`} container={rootRef}>
-              <button type="button" className={"step" + (now ? " now" : done ? " done" : "") + (label ? " with-label" : "") + (n >= 5 ? " explore" : "")} onClick={() => jump(n)} aria-current={now ? "step" : undefined}>
+            {n === PART2 ? <span className={"part-mark" + (scene >= n ? " on" : "")} aria-hidden="true" /> : n > 0 && <span className={"step-link" + (scene >= n ? " on" : "")} />}
+            <Tip label={`${pad(n + 1)} · ${s.title} — Partie ${s.part} · ${s.axis}`} container={rootRef}>
+              <button type="button" className={"step" + (now ? " now" : done ? " done" : "") + (label ? " with-label" : "") + (n === 5 || n === chapters.length - 1 ? " explore" : "")} onClick={() => jump(n)} aria-current={now ? "step" : undefined}>
                 <span className="n" aria-hidden="true">
                   {done ? <Icon name="check" size={11} /> : n + 1}
                 </span>
@@ -360,16 +387,43 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
       <Indicators db={state.db} campus={campus} onCampus={setCampus} reduced={reduced} touch={touch} />
     ) : scene === 5 ? (
       <Flow db={flowDB} n={flowN} station={station} playing={flowPlaying} profile={profile} history={history} onStart={() => setFlowPlaying((v) => !v)} onReset={flowReset} reduced={reduced} />
+    ) : scene === 6 ? (
+      <Events phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
+    ) : scene === 7 ? (
+      <History phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
+    ) : scene === 8 ? (
+      <Incidents phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
+    ) : scene === 9 ? (
+      <Cache phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
+    ) : scene === 10 ? (
+      <Orchestration phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
+    ) : scene === 11 ? (
+      <Attempts phase={seq} reduced={reduced} touch={touch} onMetrics={setStageMetrics} />
     ) : (
-      <Future reduced={reduced} touch={touch} />
+      <Proofs reduced={reduced} touch={touch} onJump={(n) => jump(n - 1)} />
     );
 
-  const metrics = [
+  const part1Metrics: Metric[] = [
     { label: "Campus connectés", short: "Campus", value: 6, detail: "12 guichets de location", format: (n: number) => pad(n) },
     { label: "Contrats en base", short: "Contrats", value: stats.contracts, detail: `${stats.lines} lignes conservées`, id: "contracts" },
     { label: "Lignes ajoutées", short: "Ajoutées", value: added, detail: "Pendant cette tentative", id: "added" },
     { label: "Montant retenu", short: "Montant", value: stats.cents, detail: "paid + closed · date de début", format: money, id: "money" },
   ];
+  // Part 2 stages report their own figures; the proofs keep the four parts of the scale.
+  const proofMetrics: Metric[] = [
+    { label: "Socle de la partie 2", short: "Socle", value: 10, detail: "Airflow 3 · MongoDB 2 · Redis 2 · temps 2 · repro 1" },
+    { label: "Bonus de la partie 2", short: "Bonus", value: 5, detail: "Indépendants du socle" },
+    { label: "Preuves à préparer", short: "Preuves", value: 11, detail: "Attendu calculé avant l’exécution" },
+    { label: "Soutenance", short: "Minutes", value: 15, detail: "8 de démonstration, 7 de questions", format: (n: number) => `${n} min` },
+  ];
+  // Before step 7 has reported its own figures (first entry into part 2), the strip keeps its four places.
+  const waiting: Metric[] = [
+    { label: "Lignes reçues", short: "Reçues", value: 10, detail: "lot-000001 · profil mixte" },
+    { label: "Événements validés", short: "Validés", value: 0, detail: "Copies, conflits et rejets à part" },
+    { label: "Insertions MongoDB", short: "Insertions", value: 0, detail: "Pendant cette tentative" },
+    { label: "Montant retenu", short: "Montant", value: part1Metrics[3].value, detail: "Les événements ne le modifient pas", format: money },
+  ];
+  const metrics = scene === chapters.length - 1 ? proofMetrics : p2 ? (stageMetrics ?? waiting) : part1Metrics;
   const shown = tier.sm ? metrics : metrics.slice(1);
 
   return (
@@ -387,7 +441,7 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
             Aller à l’expérience
           </a>
           <Flex direction="column" h="full" minH="0">
-            {/* Header: brand, title, the 7 steps, reference dialogs (one row, or two on narrow widths). */}
+            {/* Header: brand, title, the 13 steps, reference dialogs (one row, or two on narrow widths). */}
             <Box as="header" className="ce-header" flexShrink={0} px={tier.md ? "4" : "2"} borderBottomWidth="1px" borderColor="app.border" bg="app.surface">
               {compact ? (
                 <Flex align="center" py="1">
@@ -397,7 +451,7 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
               ) : tier.oneRow ? (
                 <Flex align="center" gap="3" h="14">
                   {brand}
-                  {title}
+                  {tier.xl ? title : <VisuallyHidden asChild>{title}</VisuallyHidden>}
                   {stepsNav}
                   {actions}
                 </Flex>
@@ -423,13 +477,13 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
                       {pad(scene + 1)}
                     </Text>
                     <Text fontSize="2xs" color="app.muted" fontWeight="bold" letterSpacing="0.1em">
-                      / 07
+                      / {pad(chapters.length)}
                     </Text>
                   </Box>
                   <Box flex="1" minW="0" position="relative" h="full" aria-live="polite">
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.div key={step.key} initial={{ opacity: 0, y: 10, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -8, filter: "blur(2px)" }} transition={{ duration: 0.28, ease: EASE }}>
-                        {!compact && <Kicker color={bad ? "red.fg" : "brand.fg"}>{scene <= 4 ? `${c.title} · ${scenarioLabel}` : `${c.title} · ${c.sub}`}</Kicker>}
+                        {!compact && <Kicker color={bad ? "red.fg" : "brand.fg"}>{scene <= 4 ? `${c.title} · ${scenarioLabel}` : p2 ? `Partie 2 · ${c.axis} · ${c.title}` : `${c.title} · ${c.sub}`}</Kicker>}
                         <Heading as="h2" fontFamily="heading" fontWeight="semibold" letterSpacing="-0.025em" fontSize={tier.xxl ? "2xl" : tier.md ? "xl" : "md"} lineHeight="1.2" mt="0.5" lineClamp={tier.md || compact ? 1 : 2}>
                           {step.title}
                         </Heading>
@@ -444,7 +498,7 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
                 {/* The stage */}
                 <Flex as="section" id="ce-stage" tabIndex={-1} aria-label="Expérience CampusEquip" direction="column" flex="1" minH="0" bg="app.surface" borderWidth="1px" borderColor="app.border" rounded="2xl" overflow="hidden" className="stage" outline="none">
                   {/* On the explore steps the bar only repeats the title: hidden when the inspector sits beside the stage. */}
-                  {!compact && !(scene > 4 && inlineInspector) && (
+                  {!compact && !(step.explore && inlineInspector) && (
                     <Flex align="center" gap="2" px={tier.md ? "3" : "2"} minH="46px" flexShrink={0} borderBottomWidth="1px" borderColor="app.border" className="stage-bar">
                       {tier.lg ? (
                         <Text fontFamily="heading" fontWeight="semibold" fontSize="sm" letterSpacing="-0.01em" truncate minW="0" flex="1">
@@ -455,6 +509,13 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
                           <Kicker>{c.stage}</Kicker>
                         </Box>
                       ) : null}
+                      {p2 && !step.explore && tier.lg && (
+                        <Tip label="Lots 1 et 2 : générateur d’événements du kit, profil mixte, contrats acceptés 1 à 20. Lot 3 : cas illustratif modifié. Les services sont simulés dans le navigateur." container={rootRef}>
+                          <Badge variant="outline" colorPalette="gray" tabIndex={0} cursor="help" flexShrink={0}>
+                            Kit d’événements
+                          </Badge>
+                        </Tip>
+                      )}
                       {scenarioControl}
                       {scene <= 4 && !tier.lg && tier.sm && <Box flex="1" />}
                       {scene <= 4 && tier.lg && (
@@ -466,7 +527,7 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
                       )}
                       {tier.sm && (
                         <Text fontSize="xs" color="app.muted" whiteSpace="nowrap" flexShrink={0}>
-                          {scene <= 4 ? `${i - firstOfScene + 1} / ${inScene} séquence${inScene > 1 ? "s" : ""}` : "À explorer"}
+                          {!step.explore ? `${seq + 1} / ${inScene} séquence${inScene > 1 ? "s" : ""}` : "À explorer"}
                         </Text>
                       )}
                       {!inlineInspector && (
@@ -485,12 +546,12 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
                     </AnimatePresence>
                   </Box>
                   {!compact && (
-                    <Box className="ledger-strip" data-count={shown.length} aria-label="La base simulée" role="group">
+                    <Box className="ledger-strip" data-count={shown.length} data-tight={w < 560 ? "" : undefined} aria-label={p2 ? "Les systèmes simulés" : "La base simulée"} role="group">
                       {shown.map((m) => (
                         <div key={m.label} className="metric">
                           <span className="m-label">{tier.md ? m.label : m.short}</span>
                           <strong data-testid={m.id}>
-                            <Count value={m.value} format={m.format} reduced={reduced} delay={scene === 3 ? 0.35 : 0} />
+                            {m.value === null ? "—" : m.live ? (m.format ? m.format(m.value) : String(m.value)) : <Count value={m.value} format={m.format} reduced={reduced} delay={scene === 3 ? 0.35 : 0} />}
                           </strong>
                           {tier.lg && (
                             <small>
@@ -514,6 +575,8 @@ export default function CampusEquipApp({ initialStep = 1, onStep }: { initialSte
 
             <Player
               steps={steps}
+              from={partStart}
+              to={partEnd}
               index={i}
               playing={playing}
               blocked={blocked}

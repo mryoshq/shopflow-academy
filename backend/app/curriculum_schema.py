@@ -524,6 +524,8 @@ class DownloadDisplay(Described):
 
 
 MAX_EXPERIENCE_DATA = 200_000
+# Steps a lesson can open: the voyage's 7 scenes; CampusEquip's 13 steps, parts 1 (axes 1-2) and 2 (axes 3-4).
+EXPERIENCE_STEPS = {"voyage": 7, "campusequip": 13}
 
 
 def json_depth(value: object, depth: int = 0) -> int:
@@ -552,13 +554,14 @@ class ExperienceDisplay(Described):
     """An interactive experience of the Academy opened from a lesson: « voyage » = « Le voyage d'une donnée »
     (ADR-0033), « campusequip » = « Le voyage d'une location » (ADR-0044).
 
-    ``scene`` is the optional starting scene or step (1 to 7); ``data`` (voyage only) holds the exact values
-    given by the course (JSON file of the course folder), merged over the experience's own defaults."""
+    ``scene`` is the optional starting scene or step (voyage 1 to 7, CampusEquip 1 to 13: both parts of the
+    project); ``data`` (voyage only) holds the exact values given by the course (JSON file of the course folder),
+    merged over the experience's own defaults."""
     model_config = ConfigDict(extra="forbid")
     kind: Literal["experience"]
     experience: Literal["voyage", "campusequip"]
     title: str = Field(default="", max_length=200)
-    scene: int | None = Field(default=None, ge=1, le=7)
+    scene: int | None = Field(default=None, ge=1, le=max(EXPERIENCE_STEPS.values()))
     data: dict | None = None
 
     @field_validator("title")
@@ -574,6 +577,8 @@ class ExperienceDisplay(Described):
             raise ValueError("Experience data too large")
         if self.data is not None and self.experience != "voyage":
             raise ValueError("Experience data only for voyage")
+        if self.scene is not None and self.scene > EXPERIENCE_STEPS[self.experience]:
+            raise ValueError("Experience scene out of range")
         return self
 
 

@@ -1,5 +1,18 @@
 # HANDOFF — reprise Rapidfox Academy
 
+## CampusEquip : partie 2 du projet, axes 3 et 4 (08/11/2026, ADR-0044)
+
+Branche `feat/campusequip-partie2`, depuis `main` dc1dfa7, sans fusion. Treize étapes au lieu de sept : la partie 2 (axes 3 et 4) occupe les étapes 7 à 12, les preuves et la soutenance l'étape 13. Modèle de la partie 2 dans `frontend/src/campusequip/part2.ts`, testé par `part2.test.ts`. Backend : `scene` jusqu'à 13 pour CampusEquip. Résultats exacts dans PROGRESS. Aucune migration, aucune dépendance nouvelle.
+
+### À faire en local après revue et fusion autorisées
+
+- Décisions du propriétaire : points « À valider » de l'ADR-0044, section « Partie 2 du projet ».
+- Mise en service : `docker compose build frontend backend`, `docker compose up -d --wait`, recharger la page.
+- Lancer `cd frontend && npm run test:e2e -- e2e/campusequip.spec.ts` sur la stack locale (non lancé dans cette session).
+- Les leçons existantes qui ouvrent CampusEquip à l'étape 7 (ancienne « La suite ») ouvrent maintenant « Les événements » : vérifier les cours concernés.
+
+Prochaine action unique : revue de la branche par le propriétaire.
+
 ## CampusEquip : animation améliorée et accent vert (08/11/2026, ADR-0044)
 
 Branche `feat/campusequip-motion`, depuis `main` 1dfca25, sans fusion. Nouvelle expérience dans `frontend/src/campusequip/`, accent vert propre à l'expérience, `scripts/campusequip-css.mjs` retiré. Résultats exacts dans PROGRESS. Aucune migration, aucune dépendance nouvelle.

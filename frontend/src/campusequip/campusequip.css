@@ -134,7 +134,7 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   font-family: var(--c-mono);
 }
 
-/* ---------- Header: the 7 steps ---------- */
+/* ---------- Header: the 13 steps, in two parts ---------- */
 .campusequip-root .steps {
   flex: 1;
   min-width: 0;
@@ -151,7 +151,7 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   align-items: center;
   gap: 0.45rem;
   height: 2rem;
-  padding: 0 0.2rem;
+  padding: 0 0.1rem;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -162,8 +162,8 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   cursor: pointer;
 }
 .campusequip-root .step .n {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 999px;
   border: 1px solid var(--c-line-strong);
   background: var(--c-surface);
@@ -188,11 +188,12 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   color: var(--ce-contrast);
 }
 .campusequip-root .step.now.with-label {
-  padding: 0 0.9rem 0 0.2rem;
+  padding: 0 0.9rem 0 0.1rem;
 }
+/* The number keeps the pill's own contrast (white on the solid green is 5.3:1); a ring marks it. */
 .campusequip-root .step.now .n {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--ce-contrast) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ce-contrast) 60%, transparent);
+  background: transparent;
   color: var(--ce-contrast);
 }
 .campusequip-root .step .lbl {
@@ -200,15 +201,28 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   overflow: hidden;
 }
 .campusequip-root .step-link {
-  width: 1.1rem;
+  width: 0.8rem;
   height: 2px;
-  margin: 0 0.15rem;
+  margin: 0 0.1rem;
   border-radius: 2px;
   background: var(--c-line);
   flex-shrink: 0;
   transition: background 0.4s;
 }
 .campusequip-root .step-link.on {
+  background: var(--ce-solid);
+}
+/* Between step 6 and step 7: part 1 ends, part 2 starts. */
+.campusequip-root .part-mark {
+  width: 2px;
+  height: 1.25rem;
+  margin: 0 0.45rem;
+  border-radius: 2px;
+  background: var(--c-line-strong);
+  flex-shrink: 0;
+  transition: background 0.4s;
+}
+.campusequip-root .part-mark.on {
   background: var(--ce-solid);
 }
 .campusequip-root .steps.stacked .step-link {
@@ -279,6 +293,24 @@ html[data-palette="catppuccin"].dark .campusequip-root {
 }
 .campusequip-root .ledger-strip[data-count="3"] .metric {
   padding-inline: 0.65rem;
+}
+/* Narrow experiences (a phone, a teacher page beside its rail): the amount keeps the room it needs. */
+.campusequip-root .ledger-strip[data-tight][data-count="4"] {
+  grid-template-columns: repeat(3, minmax(0, 0.9fr)) minmax(0, 1.3fr);
+}
+.campusequip-root .ledger-strip[data-tight] .metric {
+  padding-inline: 0.6rem;
+}
+.campusequip-root .ledger-strip[data-tight] .metric strong {
+  font-size: 1rem;
+}
+.campusequip-root .ledger-strip[data-tight] .metric .m-label {
+  letter-spacing: 0.05em;
+}
+.campusequip-root .ledger-strip[data-tight][data-count="3"] .metric .m-label {
+  font-size: 0.68rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .campusequip-root .metric {
   padding: 0.5rem 0.85rem;
@@ -1445,43 +1477,659 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   align-self: flex-start;
 }
 
-/* ---------- 7. What comes next ---------- */
-.campusequip-root .future {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-  align-content: start;
-}
-.campusequip-root .future-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 0.6rem;
-  align-items: start;
-}
-.campusequip-root .future-col {
+/* ---------- Part 2, shared: cards, chips, kinds of event ---------- */
+.campusequip-root .read-card {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.2rem;
   min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.8rem;
+  background: var(--c-surface);
+  transition: border-color 0.3s, box-shadow 0.3s;
 }
-.campusequip-root .now-card {
+.campusequip-root .read-card.focus {
+  border-color: var(--ce-solid);
+  box-shadow: 0 0 0 3px var(--ce-wash);
+}
+.campusequip-root .read-k {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.campusequip-root .key-name {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.4rem;
+  background: var(--c-sunken);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.campusequip-root .kind-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  vertical-align: 0.04em;
+  background: var(--c-line-strong);
+  flex-shrink: 0;
+}
+.campusequip-root .k-withdrawal {
+  background: var(--ce-solid);
+  fill: var(--ce-solid);
+}
+.campusequip-root .k-return {
+  background: var(--c-muted);
+  fill: var(--c-muted);
+}
+.campusequip-root .k-incident {
+  background: var(--c-warn);
+  fill: var(--c-warn);
+}
+.campusequip-root .k-failure {
+  background: var(--c-bad);
+  fill: var(--c-bad);
+}
+.campusequip-root .k-position {
+  background: var(--chakra-colors-blue-solid);
+  fill: var(--chakra-colors-blue-solid);
+}
+.campusequip-root .k-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--c-line-strong);
+}
+.campusequip-root .changed {
+  color: var(--c-warn-fg);
+  font-weight: 700;
+}
+.campusequip-root .ce-table td.null {
+  color: var(--c-muted);
+  font-style: italic;
+}
+
+/* ---------- 7. Events, one by one ---------- */
+.campusequip-root .manifest-chip {
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--ce-fg);
+  flex: 0 1 auto;
+}
+.campusequip-root .manifest-chip p {
+  color: var(--c-ink);
+}
+.campusequip-root .manifest-chip code {
+  font-size: 0.72rem;
+}
+.campusequip-root .ev-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.campusequip-root .ev-tiles.row {
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+  flex-shrink: 0;
+}
+/* Narrow rows: a two-word label wraps instead of being cut. */
+.campusequip-root .ev-tiles.row .ev-tile span {
+  white-space: normal;
+  line-height: 1.2;
+}
+.campusequip-root .ev-tile {
   display: flex;
   flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.6rem;
+  background: var(--c-surface);
+}
+.campusequip-root .ev-tile span {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.campusequip-root .ev-tile strong {
+  font-family: var(--c-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.campusequip-root .ev-tile.ok strong {
+  color: var(--ce-fg);
+}
+.campusequip-root .ev-tile.bad strong {
+  color: var(--c-bad-fg);
+}
+.campusequip-root .ev-tile.dup strong {
+  color: var(--c-muted);
+}
+.campusequip-root .ev-table th,
+.campusequip-root .ev-table td {
+  padding-inline: 0.5rem;
+}
+.campusequip-root .ev-table tbody tr {
+  cursor: pointer;
+}
+.campusequip-root .ev-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--ce-subtle) 60%, transparent);
+}
+.campusequip-root .ev-table tbody tr.d-rejected td:first-child {
+  box-shadow: inset 3px 0 0 var(--c-bad);
+}
+.campusequip-root .ev-table tbody tr.d-duplicate td:first-child {
+  box-shadow: inset 3px 0 0 var(--c-line-strong);
+}
+.campusequip-root .ev-table td.bad {
+  color: var(--c-bad-fg);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--c-bad-bg) 70%, transparent);
+}
+.campusequip-root .ev-detail {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.75rem;
+  background: var(--c-surface);
+  flex-shrink: 0;
+}
+
+/* ---------- 8. History and the three reads ---------- */
+.campusequip-root .contract-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.campusequip-root .chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.35rem;
-  padding: 1rem 1.1rem;
-  border-radius: 1rem;
+  min-width: 2.6rem;
+  height: 1.9rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--c-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.campusequip-root .chip:hover:not(:disabled) {
+  border-color: var(--ce-solid);
+}
+.campusequip-root .chip.on {
   background: var(--ce-solid);
+  border-color: transparent;
   color: var(--ce-contrast);
 }
-.campusequip-root .bonus-grid {
+.campusequip-root .chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.campusequip-root [data-touch] .chip {
+  min-width: 44px;
+  height: 44px;
+}
+.campusequip-root .chip-flag {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--c-warn);
+  border: 2px solid var(--c-surface);
+}
+.campusequip-root .timeline-box {
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: 0.75rem;
+  background: var(--c-surface);
+}
+.campusequip-root .ev-timeline {
+  display: block;
+}
+.campusequip-root .ev-timeline .lane-label {
+  font-family: var(--c-mono);
+  font-size: 9.5px;
+  fill: var(--c-muted);
+}
+.campusequip-root .ev-timeline .tick-line {
+  stroke: var(--c-line);
+  stroke-dasharray: 2 3;
+}
+.campusequip-root .ev-timeline .tick-label {
+  font-family: var(--c-mono);
+  font-size: 9.5px;
+  fill: var(--c-muted);
+}
+.campusequip-root .ev-timeline circle.late {
+  stroke: var(--c-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.5;
+}
+.campusequip-root .ev-timeline .latest-ring {
+  fill: none;
+  stroke: var(--ce-solid);
+  stroke-width: 2;
+}
+.campusequip-root .latest-tag {
+  color: var(--ce-fg);
+  font-size: 0.7rem;
+}
+.campusequip-root .mini-dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.1rem 0.6rem;
+  margin: 0;
+}
+.campusequip-root .mini-dl dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+.campusequip-root .mini-dl dd {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+/* ---------- 9. The incident ranking (sorted set) ---------- */
+.campusequip-root .zset-box {
+  flex: 1;
+  min-height: 6rem;
+  overflow: auto;
+  padding: 0.45rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.75rem;
+  background: var(--c-surface);
+  transition: border-color 0.3s, background 0.3s;
+}
+.campusequip-root .zset-box.lost {
+  border-style: dashed;
+  border-color: var(--c-bad-line);
+  background: var(--c-bad-bg);
+}
+.campusequip-root .zset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.campusequip-root .zset-list li {
+  display: grid;
+  grid-template-columns: 1.6rem auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.55rem;
+  background: var(--ce-subtle);
+  font-size: 0.8rem;
 }
-.campusequip-root .bonus-grid.rows,
-.campusequip-root .next-axes.rows {
-  grid-template-columns: minmax(0, 1fr);
+.campusequip-root .zset-list li small {
+  color: var(--c-muted);
+  font-size: 0.7rem;
 }
+.campusequip-root .zset-list li.wrong {
+  background: var(--c-bad-bg);
+}
+.campusequip-root .zset-list li.wrong .rank {
+  background: var(--c-bad);
+  color: var(--chakra-colors-red-contrast);
+}
+.campusequip-root .zset-note {
+  color: var(--ce-fg);
+  font-weight: 600;
+}
+
+/* ---------- 10. The cache ---------- */
+.campusequip-root .key-card {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.8rem;
+  background: var(--c-surface);
+  transition: border-color 0.3s, background 0.3s;
+}
+.campusequip-root .key-card.stale {
+  border-color: var(--c-warn-line);
+  background: color-mix(in srgb, var(--c-warn-bg) 70%, var(--c-surface));
+}
+.campusequip-root .key-value {
+  font-family: var(--c-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.campusequip-root .key-value.off {
+  font-size: 1rem;
+  color: var(--c-muted);
+}
+.campusequip-root .ttl-bar {
+  height: 0.4rem;
+  margin-top: 0.45rem;
+  border-radius: 999px;
+  background: var(--c-sunken);
+  overflow: hidden;
+}
+.campusequip-root .ttl-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ce-solid);
+}
+.campusequip-root .sys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.campusequip-root [data-touch] .sys {
+  min-height: 44px;
+}
+.campusequip-root .sys-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--ce-solid);
+}
+.campusequip-root .sys.down {
+  border-color: var(--c-bad-line);
+  background: var(--c-bad-bg);
+  color: var(--c-bad-fg);
+}
+.campusequip-root .sys.down .sys-dot {
+  background: var(--c-bad);
+}
+.campusequip-root .answer-card {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--c-line);
+  border-left-width: 3px;
+  border-radius: 0.8rem;
+  background: var(--c-surface);
+}
+.campusequip-root .answer-card.ok {
+  border-left-color: var(--ce-solid);
+}
+.campusequip-root .answer-card.miss {
+  border-left-color: var(--c-warn);
+}
+.campusequip-root .answer-card.bad {
+  border-left-color: var(--c-bad);
+  background: color-mix(in srgb, var(--c-bad-bg) 60%, var(--c-surface));
+}
+.campusequip-root .from-tag {
+  display: inline-flex;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.campusequip-root .from-tag.ok {
+  background: var(--ce-subtle);
+  border-color: var(--ce-muted);
+  color: var(--ce-fg);
+}
+.campusequip-root .from-tag.miss {
+  background: var(--c-warn-bg);
+  border-color: var(--c-warn-line);
+  color: var(--c-warn-fg);
+}
+.campusequip-root .from-tag.bad {
+  background: var(--c-bad-bg);
+  border-color: var(--c-bad-line);
+  color: var(--c-bad-fg);
+}
+.campusequip-root .cache-log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.campusequip-root .cache-log li {
+  display: grid;
+  grid-template-columns: 2.6rem 3.4rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.28rem 0.45rem;
+  border-radius: 0.45rem;
+  font-size: 0.76rem;
+  color: var(--c-muted);
+}
+.campusequip-root .cache-log li.recent {
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-sunken) 60%, transparent);
+}
+.campusequip-root .cache-log .t {
+  color: var(--c-muted);
+  font-size: 0.7rem;
+}
+.campusequip-root .cache-log .cmd {
+  font-family: var(--c-mono);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+.campusequip-root .cache-log .tone-ok .cmd {
+  color: var(--ce-fg);
+}
+.campusequip-root .cache-log .tone-miss .cmd,
+.campusequip-root .cache-log .tone-warn .cmd {
+  color: var(--c-warn-fg);
+}
+.campusequip-root .cache-log .tone-bad .cmd {
+  color: var(--c-bad-fg);
+}
+
+/* ---------- 11. The DAG ---------- */
+.campusequip-root .dag-graph {
+  border: 1px solid var(--c-line);
+  border-radius: 0.85rem;
+  background: var(--c-surface);
+  overflow: hidden;
+}
+.campusequip-root .dag-edges {
+  position: absolute;
+  inset: 0;
+}
+.campusequip-root .dag-edges .edge {
+  fill: none;
+  stroke: var(--c-line-strong);
+  stroke-width: 1.5;
+  transition: stroke 0.3s;
+}
+.campusequip-root .dag-edges .edge.on {
+  stroke: var(--ce-solid);
+  stroke-width: 2;
+}
+.campusequip-root .dag-edges .edge.off {
+  stroke: var(--c-bad);
+  stroke-dasharray: 4 4;
+}
+.campusequip-root .dag-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.35rem;
+}
+.campusequip-root .dag-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 0.65rem;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.campusequip-root .dag-node b {
+  max-width: 100%;
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+.campusequip-root .dag-graph .dag-node b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.campusequip-root .dag-node small {
+  max-width: 100%;
+  font-size: 0.66rem;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.campusequip-root .dag-node.run {
+  border-color: var(--ce-solid);
+  background: var(--ce-wash);
+}
+.campusequip-root .dag-node.ok {
+  border-color: var(--ce-muted);
+  background: var(--ce-subtle);
+}
+.campusequip-root .dag-node.ok small,
+.campusequip-root .dag-node.run small {
+  color: var(--ce-fg);
+}
+.campusequip-root .dag-node.retry {
+  border-color: var(--c-warn-line);
+  background: var(--c-warn-bg);
+}
+.campusequip-root .dag-node.retry small {
+  color: var(--c-warn-fg);
+}
+.campusequip-root .dag-node.bad {
+  border-color: var(--c-bad);
+  background: var(--c-bad-bg);
+}
+.campusequip-root .dag-node.up {
+  border-style: dashed;
+  border-color: var(--c-bad-line);
+  background: color-mix(in srgb, var(--c-bad-bg) 55%, var(--c-surface));
+}
+.campusequip-root .dag-node.bad small,
+.campusequip-root .dag-node.up small {
+  color: var(--c-bad-fg);
+}
+.campusequip-root .dag-node.focus {
+  box-shadow: 0 0 0 2px var(--ce-ring);
+}
+.campusequip-root .scan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.campusequip-root .scan-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--c-line);
+  font-size: 0.76rem;
+}
+.campusequip-root .scan-list li:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- 12. Attempts as observations ---------- */
+.campusequip-root .win-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  height: 7.5rem;
+  flex-shrink: 0;
+  padding: 0.45rem 0.6rem 0.35rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.75rem;
+  background: var(--c-surface);
+}
+.campusequip-root .win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 0;
+}
+.campusequip-root .win-n,
+.campusequip-root .win-t {
+  font-size: 0.66rem;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.campusequip-root .win-n {
+  font-family: var(--c-mono);
+}
+.campusequip-root .win-bar {
+  flex: 1;
+  width: min(2.4rem, 80%);
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: var(--c-sunken);
+  overflow: hidden;
+}
+.campusequip-root .win-bar .ok-part {
+  display: block;
+  flex-shrink: 0;
+  background: var(--ce-solid);
+}
+.campusequip-root .win-bar .bad-part {
+  display: block;
+  flex-shrink: 0;
+  background: var(--c-bad);
+}
+.campusequip-root .win.empty .win-bar {
+  background: transparent;
+  border: 1px dashed var(--c-line-strong);
+  border-bottom: 0;
+}
+.campusequip-root .win.focus .win-bar {
+  box-shadow: 0 0 0 2px var(--ce-ring);
+}
+.campusequip-root .win.focus .win-t,
+.campusequip-root .win.focus .win-n {
+  color: var(--ce-fg);
+  font-weight: 700;
+}
+
+/* ---------- 13. Proofs, scale, bonus and defence ---------- */
 .campusequip-root .future-panel {
   flex: 1;
   min-height: 0;
@@ -1491,8 +2139,171 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   gap: 0.6rem;
   padding: 0.6rem 0 0;
 }
-.campusequip-root .bonus,
-.campusequip-root .axis {
+.campusequip-root .proof-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 16.5rem;
+  flex-shrink: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.campusequip-root .proof-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  color: var(--c-ink);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+.campusequip-root [data-touch] .proof-list button {
+  min-height: 44px;
+}
+.campusequip-root .proof-list button:hover {
+  background: var(--c-sunken);
+}
+.campusequip-root .proof-list .n {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.campusequip-root .proof-list button.on {
+  background: var(--ce-subtle);
+  color: var(--ce-fg);
+  font-weight: 650;
+}
+.campusequip-root .proof-list button.on .n {
+  background: var(--ce-solid);
+  border-color: transparent;
+  color: var(--ce-contrast);
+}
+.campusequip-root .proof-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.9rem;
+  background: var(--c-surface);
+  overflow-y: auto;
+}
+.campusequip-root .proof-card dl {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr);
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+}
+.campusequip-root .proof-card dt {
+  padding-top: 0.15rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.campusequip-root .proof-card dd {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.campusequip-root .proof-card dd.expected {
+  color: var(--ce-fg);
+  font-weight: 600;
+}
+.campusequip-root .proof-card dd.observed {
+  justify-self: start;
+  padding: 0.15rem 0.45rem;
+  border: 1px dashed var(--c-warn-line);
+  border-radius: 0.4rem;
+  background: var(--c-warn-bg);
+  color: var(--c-warn-fg);
+  font-weight: 600;
+}
+.campusequip-root .scale-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.campusequip-root .scale-grid.rows,
+.campusequip-root .bonus2.rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+.campusequip-root .scale-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem;
+  border: 1px solid var(--c-line);
+  border-radius: 0.9rem;
+  background: var(--c-surface);
+}
+.campusequip-root .points-bar {
+  display: flex;
+  gap: 2px;
+  height: 1.4rem;
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+.campusequip-root .points-bar span {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: var(--ce-solid);
+  color: var(--ce-contrast);
+  font-size: 0.66rem;
+  font-weight: 700;
+  transform-origin: left;
+}
+.campusequip-root .points-bar span:nth-child(even) {
+  background: var(--ce-fg);
+}
+.campusequip-root .scale-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.campusequip-root .scale-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.22rem 0;
+  border-bottom: 1px solid var(--c-line);
+  font-size: 0.78rem;
+}
+.campusequip-root .scale-list b {
+  font-variant-numeric: tabular-nums;
+}
+.campusequip-root .scale-list li.bonus-line {
+  border-bottom: 0;
+  color: var(--ce-fg);
+}
+.campusequip-root .bonus2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+}
+.campusequip-root .bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+.campusequip-root .bonus {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1562,14 +2373,49 @@ html[data-palette="catppuccin"].dark .campusequip-root {
   color: var(--c-muted);
   margin-top: 0.2rem;
 }
-.campusequip-root .next-axes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.campusequip-root .defence {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--ce-muted);
+  border-radius: 0.9rem;
+  background: var(--ce-subtle);
 }
-.campusequip-root .axis {
-  border-style: dashed;
-  background: transparent;
+.campusequip-root .defence-bar {
+  display: flex;
+  gap: 3px;
+  height: 1.8rem;
+}
+.campusequip-root .defence-bar span {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0 0.4rem;
+  border-radius: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: left;
+}
+.campusequip-root .defence-bar .demo {
+  background: var(--ce-solid);
+  color: var(--ce-contrast);
+}
+.campusequip-root .defence-bar .qa {
+  background: var(--c-surface);
+  border: 1px solid var(--ce-solid);
+  color: var(--ce-fg);
+}
+.campusequip-root .demo-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.82rem;
 }
 
 /* ---------- Inspector ---------- */

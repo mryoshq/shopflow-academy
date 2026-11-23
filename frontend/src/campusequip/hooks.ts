@@ -59,13 +59,21 @@ export function useAcademyReducedMotion() {
   return system || setting;
 }
 
-/** Size of an element (its own width and height, whatever the host). */
+/**
+ * Size of an element (its own width and height, whatever the host). It follows the element the ref points to,
+ * so a layout that swaps the measured element (a list on a narrow stage, a graph on a wide one) keeps its size.
+ */
 export function useSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const [el, setEl] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const el = ref.current;
+    if (ref.current !== el) setEl(ref.current);
+  });
+  useLayoutEffect(() => {
     if (!el) return;
     const measure = () => {
+      // A removed element measures 0: keep the last size until the next element reports its own.
+      if (!el.isConnected) return;
       const r = el.getBoundingClientRect();
       setSize((s) => (Math.abs(s.w - r.width) < 1 && Math.abs(s.h - r.height) < 1 ? s : { w: r.width, h: r.height }));
     };
@@ -73,7 +81,7 @@ export function useSize(ref: RefObject<HTMLElement | null>) {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [el]);
   return size;
 }
 

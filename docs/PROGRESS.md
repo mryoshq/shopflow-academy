@@ -1,5 +1,23 @@
 # Progression vérifiée du projet — à mettre à jour à chaque session IA
 
+## 2026-11-08 — CampusEquip : partie 2 du projet, axes 3 et 4 (ADR-0044)
+
+Branche `feat/campusequip-partie2`, depuis `main` dc1dfa7, sans fusion. Treize étapes : partie 1 (1 à 6) inchangée, partie 2 (7 à 12), preuves et soutenance (13). Sujet et kit des axes 3 et 4 lus localement, jamais copiés dans le dépôt. Données fictives uniquement.
+
+- PASS : lots 1 et 2 du portage identiques à ceux de `generer_evenements.py` (exécuté localement, `--profil mixte --lots 2`, contrats 1 à 20, même identifiant de campagne) : SHA-256 `61f7e607…df102` et `0204d56e…30234`, inscrits dans `part2.test.ts`.
+- PASS : `cd frontend && npx vitest run` : 44 fichiers, 272 tests (nouveau `part2.test.ts` : décisions du lot mixte 6/1/1/2/6 puis rejeu 6/1/1/2/0, normalisation et motifs, égalités, arrivées tardives, classement « 12 » puis « 3 » et les deux erreurs, séquence du cache, DAG et retries, fenêtres 1/2/0/1 avec moyenne pondérée 1 275 ms contre 1 250, treize étapes, onze preuves ; `campusequip.test.tsx` : adresses 1 à 13, 14 refusée).
+- PASS : `npx tsc --noEmit -p .` ; `npm run build` : `CampusEquipPage` 348,6 Ko JS (75,6 gzip) et 49,9 Ko CSS (8,3 gzip), contre 260,4 et 33,4 Ko ; `index` inchangé.
+- PASS : `cd backend && ../.venv/bin/python -m pytest -q tests/test_experiences.py tests/test_course_md.py tests/test_campusequip_files.py` : 36 tests (`scene` 13 accepté pour CampusEquip, 14 refusé, 9 refusé pour le voyage avec le message « de 1 à 7 »).
+- PASS, hors dépôt (banc d'essai Vite, pages étudiant et enseignant, `theme.ts`) :
+  - 13 étapes sans défilement de page ni scène débordante : étudiant à 1440×900, 1024×768, 768×1024, 390×844 et 375×667 ; enseignant (barre ouverte) à 1440×900, 1280×800, 1024×768 et 768×1024 ;
+  - enseignant sur téléphone (expérience de 311 px à côté de la barre) : partie 2 sans débordement ; étapes 4 et 6 avec un défilement interne de 50 et 24 px, déjà présent sur `main` (mesuré : 52 et 26 px) ;
+  - aucun texte coupé (chiffres, boutons, en-têtes, compteurs) sur les 13 étapes à 375, 390 et 768 px, étudiant et enseignant ;
+  - axe WCAG 2.1 A/AA en clair, sombre, Catppuccin clair et sombre, à 1366 et 390 px : 13 étapes, chaque séquence des étapes 7 à 12, scénarios des étapes 3 et 4, lectures 2 et 3, panneaux du DAG, vues Observations et Positions, actions du cache, onglets de l'étape 13, glossaire et sources : aucune violation, sauf une ligne de l'étape 2 (partie 1) relevée trois fois pendant son apparition en fondu sous charge (contraste 1,68 à 3,89 selon l'opacité du moment) ; revérifiée seule au même délai dans ces thèmes et tailles : opacité 1, aucune violation ;
+  - DAG à 1366 px dans Chrome : 60 images par seconde, aucune image longue ; les chiffres sous la scène suivent le run (affichés tels quels, sans comptage animé).
+- Corrigé pendant la vérification : `useSize` suit l'élément mesuré quand la mise en page le remplace (le graphe du DAG restait vide après le passage liste → graphe) ; numéro de l’étape courante dans l’en-tête à 5,29:1 au moins dans les quatre thèmes (3,47:1 auparavant, signalé par axe) ; deux zones défilables atteignables au clavier.
+- Captures (banc d'essai, données fictives) : `docs/captures/campusequip-partie2/etapes-7-13-1366.jpg` (clair) et `etapes-7-13-telephone-390.jpg` (sombre), sans défilement de page.
+- NOT RUN : `npm run test:e2e` (stack et comptes de démonstration nécessaires) ; mode présentation réel (plein écran).
+
 ## 2026-11-08 — CampusEquip : animation améliorée et accent vert (ADR-0044)
 
 Branche `feat/campusequip-motion`, depuis `main` 1dfca25, sans fusion. Nouvelle version de l'expérience dans `frontend/src/campusequip/` (`motion`, déjà présent), accent vert propre à l'expérience, `scripts/campusequip-css.mjs` retiré. Modèle, données et fichiers servis inchangés. Données fictives uniquement.

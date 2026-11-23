@@ -1,6 +1,31 @@
-import { useEffect, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { Portal, Text, Tooltip } from "@chakra-ui/react";
+import { Portal, SegmentGroup, Text, Tooltip } from "@chakra-ui/react";
+import type { Metric } from "./content";
+
+/** Part 2 stages report the figures shown under the stage; only a changed value reports again. */
+export function useReport(report: ((m: Metric[]) => void) | undefined, metrics: Metric[]) {
+  const sig = metrics.map((m) => `${m.label}:${m.value}:${m.detail}`).join("|");
+  const latest = useRef(metrics);
+  latest.current = metrics;
+  useEffect(() => {
+    report?.(latest.current);
+  }, [sig, report]);
+}
+
+/** A segmented choice of a stage (44 px high on touch screens). */
+export function Choice<T extends string>({ value, onChange, items, label, touch, size = "xs" }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, string])[]; label: string; touch?: boolean; size?: "xs" | "sm" }) {
+  return (
+    <SegmentGroup.Root size={size} value={value} onValueChange={(e) => e.value && onChange(e.value as T)} aria-label={label} flexShrink={0}>
+      {items.map(([v, l]) => (
+        <SegmentGroup.Item key={v} value={v} minH={touch ? "44px" : undefined} _checked={{ bg: "brand.solid", color: "brand.contrast" }}>
+          <SegmentGroup.ItemText>{l}</SegmentGroup.ItemText>
+          <SegmentGroup.ItemHiddenInput />
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  );
+}
 
 /** Tooltip rendered inside the experience (presentation mode keeps it). */
 export function Tip({ label, container, children, placement = "bottom" }: { label: string; container: RefObject<HTMLDivElement | null>; children: ReactNode; placement?: "bottom" | "top" }) {
