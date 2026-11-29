@@ -396,6 +396,16 @@ class ProjectTeam(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class CatchupStudent(Base):
+    """Issue #114: a student of the class sent to the catch-up session (account kept, out of the defence and the statistics)."""
+    __tablename__ = "catchup_students"
+
+    cohort_id: Mapped[int] = mapped_column(ForeignKey("cohorts.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 class ProjectSettings(Base):
     """Issue #107: project settings of a class; deposits of the teams without a defence slot close at this time (none: open)."""
     __tablename__ = "project_settings"

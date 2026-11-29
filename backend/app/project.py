@@ -29,6 +29,7 @@ from app.database import get_db
 from app.models import (Assignment, AuditEvent, Cohort, Course, CourseRelease, Enrollment, Observer, ProjectComment, ProjectDrawEntry, ProjectFile,
                         ProjectGrade, ProjectInvitation, ProjectMember, ProjectMilestone, ProjectSettings, ProjectSlot, ProjectSubmission, ProjectTeam, User)
 from app.project_grid import CRITERIA, PART1, PART1_BONUS, PART1_INDIVIDUAL, PART2, PART2_BONUS, grid_out, legacy_out, student_total
+from app.catchup import catchup_ids, is_catchup
 from app.teacher_dashboard import class_students, csv_cell, csv_number, owned_class
 
 router = APIRouter(prefix="/api/v1", tags=["project"])
@@ -66,6 +67,12 @@ def student_cohorts(db: Session, user_id: int) -> list[Cohort]:
 def drop_draw_entry(db: Session, cohort_id: int, user_id: int) -> None:
     """ADR-0041: joining a team takes the student out of the surprise draw."""
     db.execute(delete(ProjectDrawEntry).where(ProjectDrawEntry.cohort_id == cohort_id, ProjectDrawEntry.user_id == user_id))
+
+
+def refuse_catchup(db: Session, cohort_id: int, user_id: int) -> None:
+    """Issue #114: a student sent to the catch-up session joins no team."""
+    if is_catchup(db, cohort_id, user_id):
+        raise HTTPException(status_code=409, detail="vous êtes inscrit au rattrapage : le projet se fera lors du rattrapage")
 
 
 def membership(db: Session, cohort_id: int, user_id: int) -> ProjectMember | None:
@@ -198,6 +205,7 @@ def project_page(db: Session, cohort: Cohort, cohorts: list[Cohort], user_id: in
     students = class_students(db, cohort.id)
     who = {student.id: display_name(student.username) for student in students}
     in_team = {uid for members in teams.values() for uid in members}
+    catchup = catchup_ids(db, cohort.id)  # issue #114
     team = None
     milestones = []
     if member:
@@ -225,7 +233,9 @@ def project_page(db: Session, cohort: Cohort, cohorts: list[Cohort], user_id: in
     return {"cohort_id": cohort.id, "cohort": cohort.label, "draw": draw, "surprise": surprise, "cohorts": [{"id": c.id, "label": c.label} for c in cohorts], "team": team,
             "invitations": [{"id": item.id, "team_id": item.team_id, "from": who.get(item.invited_by, ""),
                              "members": team_names.get(item.team_id, [])} for item in received],
-            "classmates": [{"id": s.id, "name": who[s.id], "available": s.id not in in_team} for s in students if s.id != user_id],
+            "classmates": [{"id": s.id, "name": who[s.id], "available": s.id not in in_team} for s in students
+                           if s.id != user_id and s.id not in catchup],
+            "catchup": user_id in catchup,
             "milestones": milestones, "slots": slots_out(db, cohort.id, team_names, member.team_id if member else None)}
 
 
@@ -240,6 +250,7 @@ def create_team(payload: CohortInput, auth: AuthContext = Depends(require_studen
         raise HTTPException(status_code=404, detail="class not found")
     if membership(db, payload.cohort_id, auth.user.id):
         raise HTTPException(status_code=409, detail="vous faites déjà partie d'un binôme")
+    refuse_catchup(db, payload.cohort_id, auth.user.id)
     team = ProjectTeam(cohort_id=payload.cohort_id)
     db.add(team)
     db.flush()
@@ -264,6 +275,8 @@ def invite(payload: InviteInput, auth: AuthContext = Depends(require_student_csr
         raise HTTPException(status_code=404, detail="student not found")
     if membership(db, cohort_id, payload.user_id):
         raise HTTPException(status_code=409, detail="cet étudiant fait déjà partie d'un binôme")
+    if is_catchup(db, cohort_id, payload.user_id):
+        raise HTTPException(status_code=409, detail="cet étudiant est inscrit au rattrapage")
     if db.scalar(select(ProjectInvitation.id).where(ProjectInvitation.team_id == team.id, ProjectInvitation.user_id == payload.user_id,
                                                     ProjectInvitation.status == "pending")):
         raise HTTPException(status_code=409, detail="invitation déjà envoyée")
@@ -287,6 +300,7 @@ def accept(invitation_id: int, auth: AuthContext = Depends(require_student_csrf)
     team = db.get(ProjectTeam, invitation.team_id)
     if membership(db, team.cohort_id, auth.user.id):
         raise HTTPException(status_code=409, detail="vous faites déjà partie d'un binôme : quittez-le d'abord")
+    refuse_catchup(db, team.cohort_id, auth.user.id)
     if len(team_members(db, team.id)) >= TEAM_SIZE:
         invitation.status = "expired"
         db.commit()
@@ -452,7 +466,8 @@ def teacher_view(db: Session, cohort_id: int) -> dict:
         "teams": [{"id": tid, "members": [{"id": uid, "name": who.get(uid, "")} for uid in uids],
                    "deposits": {**deposit_window(db, rows[tid]), "until": iso(rows[tid].deposits_until)},
                    "grade": grade_out(grades.get(tid), uids, who)} for tid, uids in sorted(teams.items())],
-        "alone": [{"id": s.id, "name": who[s.id]} for s in students if s.id not in in_team],
+        "alone": [{"id": s.id, "name": who[s.id]} for s in students if s.id not in in_team and s.id not in catchup],
+        "catchup": [{"id": s.id, "name": who[s.id]} for s in students if s.id in catchup],
         "milestones": [{**milestone_out(m), "reminders": reminder_plan(db, m), "submissions": [{"team_id": tid, "version": latest[(tid, m.id)].version,
                        "versions": counts[(tid, m.id)], "late": latest[(tid, m.id)].late, "created_at": iso(latest[(tid, m.id)].created_at)}
                        for tid in sorted(teams) if (tid, m.id) in latest]} for m in milestones],
@@ -488,6 +503,8 @@ def set_members(db: Session, cohort_id: int, team: ProjectTeam, user_ids: list[i
     students = {s.id for s in class_students(db, cohort_id)}
     if set(user_ids) - students or len(set(user_ids)) != len(user_ids):
         raise HTTPException(status_code=422, detail="étudiants de la classe uniquement, sans doublon")
+    if set(user_ids) & catchup_ids(db, cohort_id):
+        raise HTTPException(status_code=409, detail="un étudiant en rattrapage ne fait partie d'aucune équipe")
     for uid in user_ids:
         current = membership(db, cohort_id, uid)
         if current and current.team_id != team.id:
