@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-08 — « Le voyage d'une donnée » : les quatre axes du cours (`feat/voyage-quatre-axes`, ADR-0033)
+
+- Neuf scènes au lieu de sept : 8 « Mesurer dans le temps » (axe 4.2 : fenêtres de cinq minutes, moyenne pondérée, fenêtre vide visible) et 9 « Analyser en SQL » (axe 1 : grain, ROW_NUMBER, RANK et DENSE_RANK, LAG et LEAD, NTILE, CTE, EXPLAIN ANALYZE). Les scènes 1 à 7 et leurs liens ne changent pas.
+- Exemples résolus des leçons uniquement, signalés comme tels, chiffres calculés et testés ; aucune donnée de mission notée.
+- Axe 3 : historique et dernier état (commande 9001 du cours), MISS puis relecture, invalidation après écriture, « 0 conflit » expliqué. Redis tient un classement des exceptions, plus une « file ».
+- Axe 4.1 : scénario « Panne avant commit » (ROLLBACK, puis retry borné), « En cas d'échec » pour chaque tâche, compteurs 18 → 17 → 10 → 7 → 7 et taux de rejet 10 / 17.
+- Deux questions de plus ; leçons : `scene` de 1 à 9 pour `experience: voyage`, adresses `#/voyage/1` à `#/voyage/9`.
+- Aucune migration, aucune nouvelle dépendance. Après fusion : `docker compose build frontend backend`, `up -d --wait`, recharger la page.
+
 ## 2026-11-08 — CampusEquip : animation améliorée et accent vert (`feat/campusequip-motion`, ADR-0044)
 
 - Nouvelle version de l'expérience « Le voyage d'une location », même traitement que le voyage : sept étapes animées avec `motion`, une barre de lecture pour toutes les séquences, panneau « Comprendre le détail ».

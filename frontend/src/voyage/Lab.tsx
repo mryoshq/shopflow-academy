@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { LayoutGroup, motion } from "motion/react";
 import { Button } from "@chakra-ui/react";
 import { Icon } from "./icons";
 import { BASE, BATCH, files, money, type Frame, type Scenario } from "./model";
 import { expected, type Snapshot } from "./content";
 import type { LabKind } from "./scene";
+import { Head, ease } from "./labKit";
+import { CacheMissLab, CteLab, GrainLab, HistoryLab, InvalidateLab, LagLab, LatestLab, MeasureLab, NtileLab, PlanLab, RankLab } from "./CourseLabs";
 
 export interface LabProps {
   kind: LabKind;
@@ -24,8 +26,6 @@ export interface LabProps {
   onRecover: () => void;
 }
 
-const ease = [0.2, 0.7, 0.2, 1] as const;
-
 export function Lab(p: LabProps) {
   switch (p.kind) {
     case "start":
@@ -40,29 +40,39 @@ export function Lab(p: LabProps) {
       return <OrdersLab {...p} />;
     case "events":
       return <EventsLab {...p} />;
+    case "history":
+      return <HistoryLab {...p} />;
+    case "latest":
+      return <LatestLab {...p} />;
     case "cache":
       return <CacheLab ttl={p.ttl} compact={p.compact} />;
+    case "cache-miss":
+      return <CacheMissLab {...p} />;
+    case "invalidate":
+      return <InvalidateLab {...p} />;
     case "queue":
-      return <QueueLab />;
+      return <QueueLab compact={p.compact} />;
     case "redis-down":
       return <RedisDownLab {...p} />;
     case "verify":
       return <VerifyLab state={p.state} compact={p.compact} />;
+    case "measure":
+      return <MeasureLab {...p} />;
+    case "grain":
+      return <GrainLab {...p} />;
+    case "rank":
+      return <RankLab {...p} />;
+    case "lag":
+      return <LagLab {...p} />;
+    case "ntile":
+      return <NtileLab {...p} />;
+    case "cte":
+      return <CteLab {...p} />;
+    case "plan":
+      return <PlanLab {...p} />;
     default:
       return <ObserveLab state={p.state} compact={p.compact} short={p.short} />;
   }
-}
-
-function Head({ k, title, right }: { k: string; title: ReactNode; right?: ReactNode }) {
-  return (
-    <div className="lab-h">
-      <div>
-        <span className="lab-k">{k}</span>
-        <b className="lab-t">{title}</b>
-      </div>
-      {right}
-    </div>
-  );
 }
 
 function StartLab({ compact }: { compact: boolean }) {
@@ -164,7 +174,7 @@ function HashLab({ compact }: { compact: boolean }) {
           </div>
         ))}
       </div>
-      <div className="lab-note">Intact ne veut pas dire valide.</div>
+      <div className="lab-note">Intact ne veut pas dire valide. Empreinte différente : arrêt sans retry, alerte.</div>
     </>
   );
 }
@@ -209,8 +219,21 @@ function OrdersLab({ frame, scenario, follow, compact }: LabProps) {
   const split = phase === "split" || phase === "post";
   const marked = phase !== "raw" && phase !== "norm";
 
+  const before = frame.id === "before-fail" || frame.id === "before-retry";
+  const added = before || scenario === "replay" ? 0 : BATCH.accepted;
   const status =
-    frame.id === "after-fail" ? (
+    frame.id === "before-fail" ? (
+      <span className="lab-flag warn">
+        <Icon name="alert" size={12} /> échec · ROLLBACK
+      </span>
+    ) : frame.id === "before-retry" ? (
+      <span className="lab-flag">
+        <span className="spin">
+          <Icon name="reset" size={12} />
+        </span>{" "}
+        retry · tentative 2 sur 3
+      </span>
+    ) : frame.id === "after-fail" ? (
       <span className="lab-flag warn">
         <Icon name="alert" size={12} /> échec · commit conservé
       </span>
@@ -284,7 +307,9 @@ function OrdersLab({ frame, scenario, follow, compact }: LabProps) {
                 </div>
                 <div className="bin-chips">{LINES.filter((l) => l.kind === k).map(chip)}</div>
                 {k === "no" && phase === "post" && scenario !== "replay" && <span className="bin-tag">HIGH_REJECT_RATE</span>}
-                {k === "ok" && phase === "post" && <span className="bin-tag ok">{BATCH.orderIds.length} commandes</span>}
+                {k === "ok" && phase === "post" && (
+                  <span className={"bin-tag" + (before ? "" : " ok")}>{before ? "ROLLBACK · rien d’écrit" : `${BATCH.orderIds.length} commandes`}</span>
+                )}
               </div>
             ))}
           </div>
@@ -292,6 +317,11 @@ function OrdersLab({ frame, scenario, follow, compact }: LabProps) {
           <div className={"chips" + (compact ? " compact" : "")}>{LINES.map(chip)}</div>
         )}
       </LayoutGroup>
+      {phase === "post" && (
+        <div className="lab-note mono counts-line">
+          {BATCH.source} reçues → {BATCH.source - BATCH.duplicates} uniques → {BATCH.rejected} rejetées → {BATCH.accepted} validées → {added} ajoutée{added > 1 ? "s" : ""}
+        </div>
+      )}
     </>
   );
 }
@@ -347,6 +377,11 @@ function EventsLab({ scenario, compact, reduced, speed }: LabProps) {
           <div className={"chips" + (compact ? " compact" : "")}>{items.map(chip)}</div>
         )}
       </LayoutGroup>
+      {split && !compact && (
+        <div className="lab-note">
+          {replay ? "Copies exactes : rien n’est réinséré." : "Doublon : copie exacte, ignorée."} 0 conflit : aucune clé reçue avec un autre contenu.
+        </div>
+      )}
     </>
   );
 }
@@ -370,10 +405,11 @@ function CacheLab({ ttl, compact }: { ttl: number; compact: boolean }) {
   );
 }
 
-function QueueLab() {
+function QueueLab({ compact }: { compact: boolean }) {
   return (
     <>
-      <Head k="rebuild_queue · Redis" title="Les exceptions ont leur file" />
+      <Head k="rebuild_queue · Redis" title="Un classement, pas une file" />
+      {!compact && <code className="zline">ZRANGE shopflow:v1:delivery:exceptions 0 -1</code>}
       <div className="queue">
         {BATCH.queue.map((id, i) => (
           <motion.span key={id} className="qchip" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.3, duration: 0.45, ease }}>
@@ -381,7 +417,7 @@ function QueueLab() {
           </motion.span>
         ))}
       </div>
-      <div className="lab-note">Ordre conservé. Distinct du cache et du moteur Airflow.</div>
+      <div className="lab-note">Membres uniques triés par score. Un ZADD répété met à jour le score ; rien à acquitter.</div>
     </>
   );
 }
@@ -422,7 +458,7 @@ function VerifyLab({ state, compact }: { state: Snapshot; compact: boolean }) {
     ["Lignes", String(state.lines), String(e.lines)],
     [compact ? "CA" : "CA (MAD)", money(state.revenue), money(e.revenue)],
     ["Événements", String(state.eventCount), String(e.events)],
-    ["File", state.queue ? e.queue : "—", e.queue],
+    [compact ? "Classé" : "Classement", state.queue ? e.queue : "—", e.queue],
   ];
   return (
     <>

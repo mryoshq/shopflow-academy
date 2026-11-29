@@ -193,7 +193,10 @@ export default function VoyageApp({ initialScene = 1, onScene }: { initialScene?
     return () => clearTimeout(t);
   }, [playing, i, dwell, frames.length, blocked, last]);
   useEffect(() => {
-    if (frame.task && mode === "guided") setSelected(frame.task);
+    // Frames without a task open the one that owns their data: the analysis scenes read what verify_result checks.
+    const owner: Task | undefined =
+      frame.task ?? (frame.wide ? "verify_result" : frame.focus === "mongo" ? "load_events" : frame.focus === "redis" ? "refresh_cache" : undefined);
+    if (owner && mode === "guided") setSelected(owner);
   }, [frame, mode]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -278,13 +281,20 @@ export default function VoyageApp({ initialScene = 1, onScene }: { initialScene?
   }
   function illustrate() {
     setModal(null);
-    if (question === 1) {
+    if (question === 1 && scenario === "before-commit") {
+      go(frames.findIndex((f) => f.id === "before-fail"));
+    } else if (question === 1) {
       setScenario("after-commit");
       setRecovered(false);
       setPlaying(false);
       setIndex(makeFrames("after-commit", cacheFirst).findIndex((f) => f.id === "after-fail"));
     } else if (question === 0) {
       go(frames.findIndex((f) => f.id === "split"));
+    } else if (question >= 3) {
+      // Past the Redis gate in that scenario: the examples do not depend on the incident.
+      if (scenario === "redis") setRecovered(true);
+      setPlaying(false);
+      setIndex(frames.findIndex((f) => f.id === (question === 3 ? "weighted" : "grain")));
     } else {
       const n = frames.findIndex((f) => f.effect === "cache");
       if (scenario === "redis") setRecovered(true);
@@ -304,7 +314,16 @@ export default function VoyageApp({ initialScene = 1, onScene }: { initialScene?
     }
   }
 
-  const qIndex = frame.scene >= 5 ? 2 : frame.id === "after-fail" || frame.id === "retry" ? 1 : 0;
+  const qIndex =
+    frame.scene >= 8
+      ? 4
+      : frame.scene === 7
+        ? 3
+        : frame.scene >= 5
+          ? 2
+          : ["before-fail", "before-retry", "after-fail", "retry"].includes(frame.id)
+            ? 1
+            : 0;
   const statusText = state.verified ? "Exécution réussie" : blocked ? "En attente de reprise" : playing ? "Exécution en cours" : "Prêt à explorer";
   const pad = (n: number) => String(n).padStart(2, "0");
 

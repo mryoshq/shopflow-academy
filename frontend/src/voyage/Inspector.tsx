@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, Box, Button, Code, Flex, HStack, Stack, Switch, Tabs, Text } from "@chakra-ui/react";
 import { Icon } from "./icons";
 import { BASE, BATCH, columns, contexts, glossary, money, type Scenario, type Task } from "./model";
-import { TABS, expected, statusLabels, taskIcons, taskTitles, type Snapshot, type Tab } from "./content";
+import { TABS, expected, statusLabels, taskDefs, taskIcons, taskTitles, type Snapshot, type Tab } from "./content";
 
 export interface InspectorProps {
   selected: Task;
@@ -21,6 +21,9 @@ export interface InspectorProps {
 }
 
 const muted = "app.muted";
+/** Tab values become element ids (aria-controls): no spaces, or « Avant / après » would name three ids. */
+const TAB_ID: Record<Tab, string> = { Données: "donnees", "Avant / après": "avant-apres", Définitions: "definitions", Journal: "journal" };
+const tabFromId = (id: string) => TABS.find((t) => TAB_ID[t] === id) ?? TABS[0];
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -81,16 +84,10 @@ export function Inspector(p: InspectorProps) {
   const ctx = contexts[p.selected];
   const s = p.state;
   const exp = expected();
-  const defs = [
-    ctx.concept,
-    ...(p.selected === "load_orders"
-      ? ["Grain", "Clé métier", "Validation", "Commit", "Rollback", "Idempotence", "Retry"]
-      : p.selected === "refresh_cache"
-        ? ["TTL"]
-        : p.selected === "verify_result"
-          ? ["Hypertable", "time_bucket"]
-          : ["Pipeline", "DAG"]),
-  ];
+  const defs = [...new Set([ctx.concept, ...taskDefs[p.selected]])];
+  // 18 received, 17 unique once the duplicate is set aside, 10 rejected, 7 valid; added only by a commit.
+  const unique = BATCH.source - BATCH.duplicates;
+  const added = p.scenario !== "replay" && s.committed ? BATCH.accepted : 0;
 
   return (
     <Flex direction="column" h="full" minH="0">
@@ -119,8 +116,8 @@ export function Inspector(p: InspectorProps) {
       </Box>
 
       <Tabs.Root
-        value={p.tab}
-        onValueChange={(e) => p.onTab(e.value as Tab)}
+        value={TAB_ID[p.tab]}
+        onValueChange={(e) => p.onTab(tabFromId(e.value))}
         variant="line"
         size="sm"
         colorPalette="brand"
@@ -133,13 +130,13 @@ export function Inspector(p: InspectorProps) {
       >
         <Tabs.List px="2" borderColor="app.border">
           {TABS.map((t) => (
-            <Tabs.Trigger key={t} value={t} fontSize="xs" px="2" fontWeight="semibold">
+            <Tabs.Trigger key={t} value={TAB_ID[t]} fontSize="xs" px="2" fontWeight="semibold">
               {t}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
 
-        <Tabs.Content value="Données" flex="1" minH="0" overflowY="auto" px="4" py="3">
+        <Tabs.Content value={TAB_ID["Données"]} flex="1" minH="0" overflowY="auto" px="4" py="3">
           {p.follow && (
             <Panel>
               <Kicker>Passeport #1001</Kicker>
@@ -178,6 +175,12 @@ export function Inspector(p: InspectorProps) {
                   [BATCH.duplicates, "doublon", "app.sunken"],
                 ]}
               />
+              <Row label="Taux de rejet">
+                {BATCH.rejected} / {unique} lignes uniques · {Math.round((BATCH.rejected / unique) * 100)} %
+              </Row>
+              <Text fontFamily="mono" fontSize="xs" mt="2" mb="2.5" lineHeight="1.6">
+                {BATCH.source} reçues → {unique} uniques → {BATCH.rejected} rejetées → {BATCH.accepted} validées → {added} ajoutée{added > 1 ? "s" : ""}
+              </Text>
               <Text fontSize="xs" color={muted} mb="2.5" lineHeight="1.5">
                 Motifs de rejet : références client/produit, dates, quantités et cohérence. Les motifs exacts ne sont pas dans les sources disponibles ; ils ne sont pas inventés.
               </Text>
@@ -193,8 +196,8 @@ export function Inspector(p: InspectorProps) {
                   [BATCH.events.rejected, "rejets", "red.subtle"],
                 ]}
               />
-              <Text fontSize="xs" color={muted} mb="1.5">
-                {s.eventCount} événements stockés. Documents exacts indisponibles.
+              <Text fontSize="xs" color={muted} mb="1.5" lineHeight="1.5">
+                {s.eventCount} événements stockés, 0 conflit (même clé, autre contenu). Dernier état de chaque livraison, selon occurred_at :
               </Text>
               {[
                 ["1001", "delivered"],
@@ -240,11 +243,11 @@ export function Inspector(p: InspectorProps) {
 
           {p.selected === "rebuild_queue" && (
             <Panel>
-              <Kicker>File des exceptions</Kicker>
+              <Kicker>Classement des exceptions</Kicker>
               <Text mt="1" fontFamily="mono">
                 {s.queue ? `[${BATCH.queue.join(" → ")}]` : "En attente"}
               </Text>
-              <Text>Ordre conservé. Espace distinct du cache et du moteur Airflow.</Text>
+              <Text>Membres uniques triés par score, reconstruits depuis MongoDB. Rien à acquitter : ce n’est pas une file.</Text>
             </Panel>
           )}
 
@@ -256,7 +259,7 @@ export function Inspector(p: InspectorProps) {
                   ["Lignes", s.lines, exp.lines],
                   ["CA", money(s.revenue), money(exp.revenue)],
                   ["Événements", s.eventCount, exp.events],
-                  ["File", s.queue ? exp.queue : "En attente", exp.queue],
+                  ["Classement", s.queue ? exp.queue : "En attente", exp.queue],
                 ] as [string, string | number, string | number][]
               ).map(([label, cur, exp]) => (
                 <Row key={label} label={label}>
@@ -272,6 +275,7 @@ export function Inspector(p: InspectorProps) {
           <Item title="Transformation" text={ctx.transformation} />
           <Item title="Sortie" text={ctx.output} />
           <Item title="Contrôle" text={ctx.control} />
+          <Item title="En cas d’échec" text={ctx.failure} />
           <Panel tone="wash">
             <Kicker>{ctx.concept}</Kicker>
             <Text mt="1">{glossary[ctx.concept]}</Text>
@@ -281,7 +285,7 @@ export function Inspector(p: InspectorProps) {
           </Panel>
         </Tabs.Content>
 
-        <Tabs.Content value="Avant / après" flex="1" minH="0" overflowY="auto" px="4" py="3">
+        <Tabs.Content value={TAB_ID["Avant / après"]} flex="1" minH="0" overflowY="auto" px="4" py="3">
           <Text fontFamily="heading" fontSize="lg" fontWeight="semibold" mb="2">
             Voir ce qui change.
           </Text>
@@ -323,7 +327,7 @@ export function Inspector(p: InspectorProps) {
           )}
         </Tabs.Content>
 
-        <Tabs.Content value="Définitions" flex="1" minH="0" overflowY="auto" px="4" py="2">
+        <Tabs.Content value={TAB_ID["Définitions"]} flex="1" minH="0" overflowY="auto" px="4" py="2">
           {defs.map((k) => (
             <Box key={k} py="2" borderBottomWidth="1px" borderColor="app.border">
               <Text fontSize="sm" fontWeight="bold" color="brand.fg">
@@ -336,7 +340,7 @@ export function Inspector(p: InspectorProps) {
           ))}
         </Tabs.Content>
 
-        <Tabs.Content value="Journal" flex="1" minH="0" overflowY="auto" px="4" py="3">
+        <Tabs.Content value={TAB_ID["Journal"]} flex="1" minH="0" overflowY="auto" px="4" py="3">
           <Kicker>monitoring.task_attempts</Kicker>
           <Text fontSize="xs" color={muted} mt="1" mb="2">
             Durées illustratives, sans horodatage réel.

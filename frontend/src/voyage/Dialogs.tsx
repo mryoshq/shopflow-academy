@@ -183,6 +183,9 @@ export function Dialogs(p: DialogsProps) {
                   <Def title="Illustratif, et signalé">
                     Durées du journal et identifiants L01–L{String(BATCH.source).padStart(2, "0")} et E01–E{String(BATCH.events.source).padStart(2, "0")} servent à expliquer. Les dates métier ne sont pas des heures d’exécution.
                   </Def>
+                  <Def title="Exemples du cours">
+                    L’historique de la commande 9001 et les scènes « Mesurer » et « Analyser » reprennent les exemples résolus des leçons, signalés comme tels. Aucune donnée d’une mission notée.
+                  </Def>
                   <Def title="Un seul laboratoire">
                     Lot de {BATCH.source} lignes, CA final de {money(expected().revenue)} MAD. Distinct d’un laboratoire Python de 12 lignes.
                   </Def>

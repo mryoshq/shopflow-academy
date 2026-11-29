@@ -8,7 +8,7 @@ import { BASE, BATCH, files } from "./model"
 export type VoyageData = { [key: string]: VoyageValue }
 export type VoyageValue = string | number | boolean | null | VoyageValue[] | { [key: string]: VoyageValue }
 
-export const SCENE_COUNT = 7
+export const SCENE_COUNT = 9
 
 /** Default values: a copy of the constants of the owner's model, taken before any course value is applied. */
 export const DEFAULT_VOYAGE: VoyageData = JSON.parse(JSON.stringify({
@@ -29,9 +29,9 @@ export function mergeVoyageData(defaults: VoyageData, course: unknown): VoyageDa
   return result
 }
 
-/** Starting scene from an address such as "#/voyage" or "#/voyage/3" (1 to 7). */
+/** Starting scene from an address such as "#/voyage" or "#/voyage/3" (1 to 9). */
 export function sceneFrom(hash: string): number | null {
-  const match = /^#\/voyage(?:\/([1-7]))?$/.exec(hash)
+  const match = /^#\/voyage(?:\/([1-9]))?$/.exec(hash)
   if (!match) return null
   return match[1] ? Number(match[1]) : 1
 }

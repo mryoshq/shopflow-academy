@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BATCH,EDGES,makeFrames,money,snapshot,type Scenario } from './model';
+import { BASE,BATCH,EDGES,glossary,makeFrames,money,scenes,snapshot,type Scenario } from './model';
+import { labKind } from './scene';
+import { taskDefs } from './content';
+import { cacheKey, isoDate } from './CourseLabs';
+const SCENARIOS:Scenario[]=['normal','before-commit','after-commit','replay','redis'];
 describe('ShopFlow : invariants métier et orchestration',()=>{
  it('conserve exactement les dépendances du DAG demandé',()=>{
   expect(EDGES).toEqual([['wait_source','preflight'],['preflight','load_orders'],['load_orders','load_events'],['load_orders','refresh_cache'],['load_events','rebuild_queue'],['rebuild_queue','verify_result'],['refresh_cache','verify_result']]);
@@ -11,7 +15,7 @@ describe('ShopFlow : invariants métier et orchestration',()=>{
   expect(BATCH.events.source).toBe(BATCH.events.inserted+BATCH.events.duplicates+BATCH.events.rejected);
   expect(BATCH.cache.reduce((sum,r)=>sum+r.amount,0)).toBe(BATCH.revenue);
  });
- for(const scenario of ['normal','after-commit','replay','redis'] as Scenario[])for(const first of [false,true]){
+ for(const scenario of SCENARIOS)for(const first of [false,true]){
   it(`${scenario}, cache premier=${first} : ne vérifie qu’après les deux branches`,()=>{
    const frames=makeFrames(scenario,first);
    for(let i=0;i<frames.length;i++){
@@ -33,6 +37,38 @@ describe('ShopFlow : invariants métier et orchestration',()=>{
   const retry=snapshot(frames,frames.findIndex(f=>f.id==='idempotent'),'after-commit');
   expect([retry.orders,retry.lines,retry.revenue]).toEqual([16,20,5425]);
   expect(retry.logs.filter(l=>l.task==='load_orders').map(l=>l.status)).toEqual(['error','success']);
+ });
+ it('une panne avant commit annule tout, puis le retry charge le lot une seule fois',()=>{
+  const frames=makeFrames('before-commit');
+  const failed=snapshot(frames,frames.findIndex(f=>f.id==='before-fail'),'before-commit');
+  expect(failed.tasks.load_orders).toBe('error');expect(failed.committed).toBe(false);
+  expect([failed.orders,failed.lines,failed.revenue]).toEqual([BASE.orders,BASE.lines,BASE.revenue]);
+  const retry=snapshot(frames,frames.findIndex(f=>f.id==='before-retry'),'before-commit');
+  expect(retry.tasks.load_orders).toBe('retry');expect(retry.orders).toBe(BASE.orders);
+  const done=snapshot(frames,frames.findIndex(f=>f.id==='commit'),'before-commit');
+  expect([done.orders,done.lines,done.revenue]).toEqual([16,20,5425]);
+  expect(done.logs.filter(l=>l.task==='load_orders').map(l=>l.status)).toEqual(['error','success']);
+ });
+ it('chaque scénario parcourt les neuf scènes, avec les exemples du cours',()=>{
+  const added=['history','latest','cache-miss','invalidate','windows','weighted','gaps','grain','rank','lag','ntile','cte','plan'];
+  expect(scenes).toHaveLength(9);
+  for(const scenario of SCENARIOS){
+   const frames=makeFrames(scenario);
+   expect([...new Set(frames.map(f=>f.scene))].sort((a,b)=>a-b)).toEqual([0,1,2,3,4,5,6,7,8]);
+   for(let i=1;i<frames.length;i++)expect(frames[i].scene).toBeGreaterThanOrEqual(frames[i-1].scene);
+   for(const id of added)expect(frames.some(f=>f.id===id)).toBe(true);
+   // The last two scenes take the whole canvas, each with its own panel, never the default one.
+   for(const f of frames.filter(f=>f.scene>=7)){expect(f.wide).toBe(true);expect(labKind(f)).not.toBe('observe');}
+   for(const f of frames)expect(f.detail.length).toBeLessThanOrEqual(170);
+  }
+ });
+ it('chaque terme proposé dans les définitions existe dans le glossaire',()=>{
+  for(const terms of Object.values(taskDefs))for(const t of terms)expect(glossary[t],t).toBeTruthy();
+ });
+ it('la clé du cache suit le format du cours',()=>{
+  expect(isoDate('8 octobre 2026')).toBe('2026-10-08');
+  expect(cacheKey(BATCH.cache[1].date)).toBe('shopflow:v1:revenue:2026-10-08');
+  expect(isoDate('date libre')).toBe('date libre');
  });
  it('le rejeu commence avec les données persistantes déjà chargées',()=>{
   const s=snapshot(makeFrames('replay'),0,'replay');

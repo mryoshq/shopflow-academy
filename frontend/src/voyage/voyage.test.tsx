@@ -18,10 +18,12 @@ it("merges the course values over the defaults: objects by key, arrays replaced"
   expect(mergeVoyageData(defaults, [1])).toBe(defaults)
 })
 
-it("reads #/voyage and #/voyage/<scene> (1 to 7)", () => {
+it("reads #/voyage and #/voyage/<scene> (1 to 9)", () => {
   expect(sceneFrom("#/voyage")).toBe(1)
   expect(sceneFrom("#/voyage/7")).toBe(7)
-  expect(sceneFrom("#/voyage/8")).toBeNull()
+  expect(sceneFrom("#/voyage/9")).toBe(9)
+  expect(sceneFrom("#/voyage/10")).toBeNull()
+  expect(parseRoute("#/voyage/9")).toEqual({ name: "voyage", scene: 9 })
   expect(parseRoute("#/voyage/3")).toEqual({ name: "voyage", scene: 3 })
   expect(parseRoute("#/mission/12")).toEqual({ name: "mission", id: 12 })
 })

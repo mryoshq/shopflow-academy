@@ -8,7 +8,7 @@ const credentialsPath = process.env.SHOPFLOW_DEMO_CREDENTIALS ?? "../.local/test
 const accounts = JSON.parse(readFileSync(credentialsPath, "utf8")) as { username: string; password: string }[]
 const account = (name: string) => accounts.find((item) => item.username === name)!
 const shots = process.env.SHOPFLOW_SCREENSHOT_DIR ?? "test-results/voyage"
-const SCENES = ["Avant le nouveau lot", "Les sources arrivent", "Attendre et vérifier", "Contrôler et charger", "Suivre les livraisons", "Deux usages de Redis", "Vérifier et observer"]
+const SCENES = ["Avant le nouveau lot", "Les sources arrivent", "Attendre et vérifier", "Contrôler et charger", "Suivre les livraisons", "Deux usages de Redis", "Vérifier et observer", "Mesurer dans le temps", "Analyser en SQL"]
 
 async function login(page: Page, name: string) {
   await page.goto("/")
@@ -27,21 +27,21 @@ async function serious(page: Page) {
 const sceneButton = (page: Page, scene: number) =>
   page.getByRole("navigation", { name: "Scènes du parcours" }).getByRole("button", { name: `0${scene} ${SCENES[scene - 1]}` })
 
-test("student: menu entry, the 7 scenes by address and buttons, back button, player", async ({ page }) => {
+test("student: menu entry, the 9 scenes by address and buttons, back button, player", async ({ page }) => {
   await login(page, "demo.etudiant03")
   await page.getByRole("tab", { name: "Ressources" }).click()  // ADR-0051: the voyage is in Ressources
   await page.getByRole("navigation", { name: "Expérience interactive" }).getByRole("button", { name: "Ouvrir l’expérience" }).click()
   await expect(page).toHaveURL(/#\/voyage\/1$/)
   await expect(page.getByRole("heading", { level: 1, name: "Le voyage d’une donnée." })).toBeVisible()
   await expect(sceneButton(page, 1)).toHaveAttribute("aria-current", "step")
-  for (let scene = 2; scene <= 7; scene++) {
+  for (let scene = 2; scene <= 9; scene++) {
     await sceneButton(page, scene).click()
     await expect(sceneButton(page, scene)).toHaveAttribute("aria-current", "step")
     await expect(page).toHaveURL(new RegExp(`#/voyage/${scene}$`))
   }
   await page.goBack()
-  await expect(page).toHaveURL(/#\/voyage\/6$/)
-  await expect(sceneButton(page, 6)).toHaveAttribute("aria-current", "step")
+  await expect(page).toHaveURL(/#\/voyage\/8$/)
+  await expect(sceneButton(page, 8)).toHaveAttribute("aria-current", "step")
   // A direct address opens its scene; the player moves step by step.
   await page.goto("/#/voyage/2")
   await expect(sceneButton(page, 2)).toHaveAttribute("aria-current", "step")

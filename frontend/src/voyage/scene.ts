@@ -118,8 +118,11 @@ export interface Geometry {
   edgePath: (a: NodeKey, b: Task) => string;
 }
 
-/** `touch`: the Academy gives every button at least 44 px on phones and touch screens (ADR-0029). */
-export function geometry(W: number, H: number, touch = false): Geometry {
+/**
+ * `touch`: the Academy gives every button at least 44 px on phones and touch screens (ADR-0029).
+ * `wideLab`: the run is over (scenes 8 and 9): the lab takes the band between the store cards.
+ */
+export function geometry(W: number, H: number, touch = false, wideLab = false): Geometry {
   const layout = W < 620 || W / H < 1.05 ? TALL : WIDE;
   const wide = layout.orient === "h";
   const node = wide
@@ -154,6 +157,10 @@ export function geometry(W: number, H: number, touch = false): Geometry {
     return { x: c.x + w / 2, y: c.y + off * h };
   };
   const { x0, y0, x1, y1 } = layout.lab;
+  const storeTop = Math.min(pos("pg").y, pos("redis").y) - store.h / 2;
+  // Portrait: the stores share the bottom edge, the band starts at the top. Wide: below MongoDB.
+  const bandTop = layout.rows ? 6 : pos("mongo").y + store.h / 2 + 8;
+  const band = { left: 6, top: bandTop, width: W - 12, height: storeTop - 8 - bandTop };
   return {
     W,
     H,
@@ -161,9 +168,11 @@ export function geometry(W: number, H: number, touch = false): Geometry {
     pos,
     size,
     // Portrait: the lab fills the right column down to the wire that leaves load_orders.
-    lab: layout.rows
-      ? { left: x0 * W, top: 6, width: (x1 - x0) * W, height: rowY(3) - 8 - 6 }
-      : { left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H },
+    lab: wideLab
+      ? band
+      : layout.rows
+        ? { left: x0 * W, top: 6, width: (x1 - x0) * W, height: rowY(3) - 8 - 6 }
+        : { left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H },
     edgePath: (a, b) => {
       const spec = layout.edges[a + ">" + b];
       return elbow(side(a, spec.from, spec.fo), side(b, spec.to), spec.first);
@@ -218,6 +227,8 @@ export function frameFlows(frame: Frame, scenario: Scenario): Flow[] {
       return [{ id: "manifest", from: "lot", to: "preflight", label: "manifest · SHA-256", leg: 0 }];
     case "read":
       return [{ id: "csv", from: "lot", to: "load_orders", label: `CSV · ${BATCH.source} lignes`, leg: 0 }];
+    case "before-fail":
+      return [{ id: "rollback", from: "load_orders", to: "pg", label: "ROLLBACK", leg: 0.3, fail: true }];
     case "commit":
       return scenario === "replay"
         ? []
@@ -235,6 +246,13 @@ export function frameFlows(frame: Frame, scenario: Scenario): Flow[] {
         { id: "agg", from: "pg", to: "refresh_cache", label: "agrégats", leg: 0 },
         { id: "ttl", from: "refresh_cache", to: "redis", label: `TTL ${BATCH.ttl} s`, leg: 1 },
       ];
+    case "cache-miss":
+      return [{ id: "reread", from: "pg", to: "redis", label: "MISS · relecture", leg: 0 }];
+    case "invalidate":
+      return [
+        { id: "del", from: "load_orders", to: "redis", label: "DEL", leg: 0 },
+        { id: "reread", from: "pg", to: "redis", label: "MISS · relecture", leg: 1 },
+      ];
     case "cache-fail":
       return [
         { id: "agg", from: "pg", to: "refresh_cache", label: "agrégats", leg: 0 },
@@ -248,13 +266,13 @@ export function frameFlows(frame: Frame, scenario: Scenario): Flow[] {
     case "queue-fail":
       return [
         { id: "states", from: "mongo", to: "rebuild_queue", label: "états", leg: 0 },
-        { id: "q", from: "rebuild_queue", to: "redis", label: "file ?", leg: 1, fail: true },
+        { id: "q", from: "rebuild_queue", to: "redis", label: "classement ?", leg: 1, fail: true },
       ];
     case "verify":
       return [
         { id: "v-pg", from: "pg", to: "verify_result", label: `${BASE.orders + BATCH.orderIds.length} · ${BASE.lines + BATCH.accepted} · CA`, leg: 0 },
         { id: "v-mongo", from: "mongo", to: "verify_result", label: `${BATCH.events.inserted} év.`, leg: 0.4 },
-        { id: "v-redis", from: "redis", to: "verify_result", label: "file", leg: 0.8 },
+        { id: "v-redis", from: "redis", to: "verify_result", label: "classement", leg: 0.8 },
       ];
     default:
       return [];
@@ -268,11 +286,22 @@ export type LabKind =
   | "hash"
   | "sorter"
   | "events"
+  | "history"
+  | "latest"
   | "cache"
+  | "cache-miss"
+  | "invalidate"
   | "queue"
   | "redis-down"
   | "verify"
-  | "observe";
+  | "observe"
+  | "measure"
+  | "grain"
+  | "rank"
+  | "lag"
+  | "ntile"
+  | "cte"
+  | "plan";
 
 export function labKind(frame: Frame): LabKind {
   switch (frame.id) {
@@ -289,6 +318,8 @@ export function labKind(frame: Frame): LabKind {
     case "normalize":
     case "validate":
     case "split":
+    case "before-fail":
+    case "before-retry":
     case "commit":
     case "after-fail":
     case "retry":
@@ -296,6 +327,21 @@ export function labKind(frame: Frame): LabKind {
       return "sorter";
     case "events":
       return "events";
+    case "history":
+    case "latest":
+    case "cache-miss":
+    case "invalidate":
+    case "grain":
+    case "rank":
+    case "lag":
+    case "ntile":
+    case "cte":
+    case "plan":
+      return frame.id;
+    case "windows":
+    case "weighted":
+    case "gaps":
+      return "measure";
     case "cache":
     case "cache-retry":
       return "cache";

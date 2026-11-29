@@ -48,7 +48,7 @@ export function viewInfo(view: ViewKey): ViewInfo {
 /** Parses a hash such as "#/cours/apercu" or "#/classe/etudiants?eleve=12"; null when it is not a teacher route. */
 export function parseRoute(hash: string): TeacherRoute | null {
   // ADR-0043: inside « Vue étudiant », the rest of the address is the student's own route.
-  const student = /^#\/etudiant(?:\/(mission\/\d{1,9}|projet|cours|ressources|voyage(?:\/[1-7])?|campusequip(?:\/[1-7])?))?$/.exec(hash)
+  const student = /^#\/etudiant(?:\/(mission\/\d{1,9}|projet|cours|ressources|voyage(?:\/[1-9])?|campusequip(?:\/[1-7])?))?$/.exec(hash)
   if (student) return { view: "etudiant", sub: student[1] ?? "", params: {} }
   const match = /^#\/([a-z]+)(?:\/([a-z0-9]+))?(?:\?(.*))?$/.exec(hash)
   if (!match) return null
@@ -56,7 +56,7 @@ export function parseRoute(hash: string): TeacherRoute | null {
   if (!info) return null
   const params = Object.fromEntries(new URLSearchParams(match[3] ?? ""))
   if (info.key === "classement") return { view: "classement", sub: match[2] && /^\d+$/.test(match[2]) ? match[2] : "", params }
-  if (info.key === "voyage") return { view: "voyage", sub: match[2] && /^[1-7]$/.test(match[2]) ? match[2] : "", params }
+  if (info.key === "voyage") return { view: "voyage", sub: match[2] && /^[1-9]$/.test(match[2]) ? match[2] : "", params }
   if (info.key === "campusequip") return { view: "campusequip", sub: match[2] && /^[1-7]$/.test(match[2]) ? match[2] : "", params }
   const sub = match[2] ?? ""
   if (info.subs.length === 0) return sub ? null : { view: info.key, sub: "", params }

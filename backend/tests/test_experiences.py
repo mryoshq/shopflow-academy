@@ -66,9 +66,17 @@ def test_bad_experience_files_are_refused_in_french(extra, media, message):
 def test_schema_accepts_only_known_experiences_and_scenes():
     adapter = TypeAdapter(DisplayData)
     assert adapter.validate_python({"kind": "experience", "experience": "voyage"}).scene is None
-    for bad in ({"experience": "autre"}, {"scene": 0}, {"scene": 8}, {"extra": 1}):
+    # Nine scenes: the seven of the pipeline, then « Mesurer » (axis 4.2) and « Analyser » (axis 1).
+    assert adapter.validate_python({"kind": "experience", "experience": "voyage", "scene": 9}).scene == 9
+    for bad in ({"experience": "autre"}, {"scene": 0}, {"scene": 10}, {"extra": 1}):
         with pytest.raises(ValidationError):
             adapter.validate_python({"kind": "experience", "experience": "voyage", **bad})
+    too_far = compile_files({"00-cours.md": HEADER, "10-m.md": module(lesson("  scene: 10\n"))}, {})
+    assert any("maximum 9" in issue.message for issue in too_far.errors), [i.message for i in too_far.errors]
+    # Scenes 8 and 9 exist only for the voyage: the compiler names each experience's range.
+    other = lesson("  scene: 8\n").replace("experience: voyage", "experience: campusequip")
+    refused = compile_files({"00-cours.md": HEADER, "10-m.md": module(other)}, {})
+    assert any("de 1 à 7 pour `experience: campusequip`" in issue.message for issue in refused.errors), [i.message for i in refused.errors]
 
 
 def test_the_page_reads_the_course_values_or_falls_back_to_defaults(env):
@@ -102,5 +110,6 @@ def test_a_lesson_opens_the_campusequip_experience_at_a_step_without_course_valu
     assert any("n'est accepté que pour `experience: voyage`" in issue.message for issue in refused.errors), [i.message for i in refused.errors]
     adapter = TypeAdapter(DisplayData)
     assert adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": 7}).scene == 7
-    with pytest.raises(ValidationError):
-        adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": 8})
+    for bad in (8, 9):
+        with pytest.raises(ValidationError):
+            adapter.validate_python({"kind": "experience", "experience": "campusequip", "scene": bad})

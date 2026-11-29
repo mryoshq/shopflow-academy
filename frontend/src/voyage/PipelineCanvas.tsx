@@ -70,7 +70,8 @@ export function PipelineCanvas(p: CanvasProps) {
     return () => ro.disconnect();
   }, []);
 
-  const g = useMemo(() => (box && box.W > 40 && box.H > 40 ? geometry(box.W, box.H, p.touch) : null), [box, p.touch]);
+  const wide = !!p.frame.wide;
+  const g = useMemo(() => (box && box.W > 40 && box.H > 40 ? geometry(box.W, box.H, p.touch, wide) : null), [box, p.touch, wide]);
 
   return (
     <div ref={ref} className="canvas" data-orient={g?.orient}>
@@ -111,80 +112,100 @@ function Scene({ g, ...p }: CanvasProps & { g: Geometry }) {
   }
 
   const kind = labKind(p.frame);
-  const compact = g.orient === "v" || g.lab.width < 300;
-  const short = g.orient === "h" && g.lab.height < 200;
+  // Scenes 8 and 9: the run is over, the course examples take the band between the stores.
+  const wide = !!p.frame.wide;
+  const compact = wide ? g.lab.width < 480 : g.orient === "v" || g.lab.width < 300;
+  const short = wide ? g.lab.height < 220 : g.orient === "h" && g.lab.height < 200;
 
   return (
     <>
-      <svg
-        className="wires"
-        width={g.W}
-        height={g.H}
-        viewBox={`0 0 ${g.W} ${g.H}`}
-        aria-hidden="true"
-      >
-        <defs>
-          {TONES.map((t) => (
-            <marker
-              key={t}
-              id={"arrow-" + t}
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerUnits="userSpaceOnUse"
-              markerWidth="10"
-              markerHeight="10"
-              orient="auto-start-reverse"
+      <AnimatePresence initial={false}>
+        {!wide && (
+          <motion.div
+            key="dag"
+            className="dag"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: p.reduced ? 0 : 0.25 }}
+          >
+            <svg
+              className="wires"
+              width={g.W}
+              height={g.H}
+              viewBox={`0 0 ${g.W} ${g.H}`}
+              aria-hidden="true"
             >
-              <path d="M1 1.5 L9 5 L1 8.5" className={"arrowhead a-" + t} />
-            </marker>
-          ))}
-        </defs>
-        {CONTROL_EDGES.map(([a, b]) => {
-          const t = tone(a, b);
-          const d = g.edgePath(a, b);
-          return (
-            <g key={a + b} className={"wire w-" + t + (a === "lot" ? " w-src" : "")}>
-              <path d={d} markerEnd={`url(#arrow-${t})`} />
-              {t === "active" && <path d={d} className="flow" />}
-            </g>
-          );
-        })}
-        {!p.reduced &&
-          pulses.map(([a, b]) => (
-            <Traveler
-              key={`${p.index}-${a}-${b}`}
-              d={g.edgePath(a, b)}
-              delay={0.05}
-              duration={Math.min(0.8, leg * 0.7)}
-            >
-              <circle r={4} className="pulse-dot" />
-            </Traveler>
-          ))}
-      </svg>
+              <defs>
+                {TONES.map((t) => (
+                  <marker
+                    key={t}
+                    id={"arrow-" + t}
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerUnits="userSpaceOnUse"
+                    markerWidth="10"
+                    markerHeight="10"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M1 1.5 L9 5 L1 8.5" className={"arrowhead a-" + t} />
+                  </marker>
+                ))}
+              </defs>
+              {CONTROL_EDGES.map(([a, b]) => {
+                const t = tone(a, b);
+                const d = g.edgePath(a, b);
+                return (
+                  <g key={a + b} className={"wire w-" + t + (a === "lot" ? " w-src" : "")}>
+                    <path d={d} markerEnd={`url(#arrow-${t})`} />
+                    {t === "active" && <path d={d} className="flow" />}
+                  </g>
+                );
+              })}
+              {!p.reduced &&
+                pulses.map(([a, b]) => (
+                  <Traveler
+                    key={`${p.index}-${a}-${b}`}
+                    d={g.edgePath(a, b)}
+                    delay={0.05}
+                    duration={Math.min(0.8, leg * 0.7)}
+                  >
+                    <circle r={4} className="pulse-dot" />
+                  </Traveler>
+                ))}
+            </svg>
 
-      <LotNode
-        g={g}
-        ready={p.lotReady}
-        follow={p.follow && p.frame.scene >= 1 && p.frame.scene <= 2}
-        onClick={() => p.onOpenFile(0)}
-      />
-      {TASKS.map((task) => (
-        <TaskNode
-          key={task}
-          g={g}
-          task={task}
-          status={tasks[task]}
-          selected={p.selected === task}
-          current={p.frame.task === task}
-          follow={p.follow && task === "load_orders" && p.frame.scene === 3 && !p.state.committed}
-          warn={task === "load_orders" && p.state.committed && p.scenario !== "replay"}
-          onClick={() => p.onSelect(task)}
-        />
-      ))}
+            <LotNode
+              g={g}
+              ready={p.lotReady}
+              follow={p.follow && p.frame.scene >= 1 && p.frame.scene <= 2}
+              onClick={() => p.onOpenFile(0)}
+            />
+            {TASKS.map((task) => (
+              <TaskNode
+                key={task}
+                g={g}
+                task={task}
+                status={tasks[task]}
+                selected={p.selected === task}
+                current={p.frame.task === task}
+                follow={p.follow && task === "load_orders" && p.frame.scene === 3 && !p.state.committed}
+                warn={task === "load_orders" && p.state.committed && p.scenario !== "replay"}
+                onClick={() => p.onSelect(task)}
+              />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <Stores g={g} arrivals={arrivals} {...p} />
 
-      <div className={"lab" + (short ? " short" : "")} style={g.lab}>
+      <motion.div
+        className={"lab" + (short ? " short" : "") + (wide ? " wide" : "")}
+        initial={false}
+        animate={g.lab}
+        transition={{ duration: p.reduced ? 0 : 0.45, ease: [0.2, 0.7, 0.2, 1] }}
+      >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={kind}
@@ -213,7 +234,7 @@ function Scene({ g, ...p }: CanvasProps & { g: Geometry }) {
             </LabFit>
           </motion.div>
         </AnimatePresence>
-      </div>
+      </motion.div>
 
       {/* Landing rings: the card that receives data glows when the packet arrives. */}
       {!p.reduced &&
@@ -587,7 +608,10 @@ function Stores({
   const cacheOn = p.state.cache && !p.redisDown;
   const C = 2 * Math.PI * 7;
   const ttlFrac = cacheOn ? p.ttl / BATCH.ttl : 0;
-  const hot = new Set(frameFlows(p.frame, p.scenario).flatMap((f) => [f.from, f.to]));
+  const hot = new Set<Anchor>(frameFlows(p.frame, p.scenario).flatMap((f) => [f.from, f.to]));
+  if (p.frame.focus) hot.add(p.frame.focus);
+  const before = p.frame.id === "before-fail" || p.frame.id === "before-retry";
+  const stacked = g.orient === "h" && g.size("redis").w < 200;
   const cls = (a: Anchor, extra = "") => "pstore st-" + a + (hot.has(a) ? " hot" : "") + extra;
 
   return (
@@ -619,8 +643,9 @@ function Stores({
           MAD
         </div>
         {after && <span className="badge b-warn">commit conservé</span>}
-        {!after && replayed && <span className="badge">lot déjà chargé</span>}
-        {p.follow && p.state.committed && !after && !replayed && (
+        {before && <span className="badge b-warn">ROLLBACK · rien d’écrit</span>}
+        {!after && !before && replayed && <span className="badge">lot déjà chargé</span>}
+        {p.follow && p.state.committed && !after && !before && !replayed && (
           <span className="badge b-1001">#1001 chargée</span>
         )}
       </div>
@@ -642,10 +667,16 @@ function Stores({
         {p.follow && p.state.events && <span className="badge b-1001">#1001 · delivered</span>}
       </div>
 
-      <div className={cls("redis", p.redisDown ? " down" : "")} style={box("redis")} role="group" aria-label="Redis">
+      {/* Under 200 px, « cache » and « classement » do not fit side by side: one line each. */}
+      <div
+        className={cls("redis", (p.redisDown ? " down" : "") + (stacked ? " stacked" : ""))}
+        style={box("redis")}
+        role="group"
+        aria-label="Redis"
+      >
         <div className="pstore-h">
           <Icon name="stack" size={13} /> <b>Redis</b>
-          <span className="k">{p.redisDown ? "indisponible" : "cache + file"}</span>
+          <span className="k">{p.redisDown ? "indisponible" : stacked ? "2 usages" : "cache + classement"}</span>
         </div>
         <div className="slots">
           <div className={"slot" + (cacheOn && p.ttl > 0 ? " on" : "")}>
@@ -670,7 +701,7 @@ function Stores({
           <div className={"slot" + (p.state.queue && !p.redisDown ? " on" : "")}>
             <Icon name="route" size={14} />
             <span>
-              <b>file</b>
+              <b>classement</b>
               <small>{p.redisDown ? "—" : p.state.queue ? BATCH.queue.join(" → ") : "vide"}</small>
             </span>
           </div>

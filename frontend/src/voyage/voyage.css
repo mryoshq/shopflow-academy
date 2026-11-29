@@ -693,8 +693,9 @@
   gap: 0.35rem;
   margin-top: 3px;
 }
+/* Each slot takes its content width: « classement » needs more room than « cache ». */
 .voyage-root .slot {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -714,6 +715,7 @@
 .voyage-root .slot b {
   font-size: 10.5px;
   color: var(--v-ink);
+  white-space: nowrap;
 }
 .voyage-root .slot small {
   font-size: 9.5px;
@@ -750,25 +752,30 @@
 .voyage-root .canvas[data-orient="v"] .pstore-v b {
   font-size: 12px;
 }
-.voyage-root .canvas[data-orient="v"] .slots {
+.voyage-root .canvas[data-orient="v"] .slots,
+.voyage-root .pstore.stacked .slots {
   flex-direction: column;
   gap: 2px;
 }
-.voyage-root .canvas[data-orient="v"] .slot {
+.voyage-root .canvas[data-orient="v"] .slot,
+.voyage-root .pstore.stacked .slot {
   padding: 1px 4px;
   gap: 0.3rem;
 }
-/* Portrait: one line per slot (« cache · TTL 60 s »), so Redis fits the low store row. */
-.voyage-root .canvas[data-orient="v"] .slot span {
+/* Portrait, or a narrow Redis card: one line per slot (« cache · TTL 60 s »), so it fits the low store row. */
+.voyage-root .canvas[data-orient="v"] .slot span,
+.voyage-root .pstore.stacked .slot span {
   flex-direction: row;
   align-items: baseline;
   gap: 0.3rem;
   line-height: 1.2;
 }
-.voyage-root .canvas[data-orient="v"] .slot b {
+.voyage-root .canvas[data-orient="v"] .slot b,
+.voyage-root .pstore.stacked .slot b {
   flex-shrink: 0;
 }
-.voyage-root .canvas[data-orient="v"] .slot svg {
+.voyage-root .canvas[data-orient="v"] .slot svg,
+.voyage-root .pstore.stacked .slot svg {
   width: 14px;
   height: 14px;
 }
@@ -1485,6 +1492,515 @@
 }
 .voyage-root .canvas[data-orient="v"] .lab-t {
   font-size: 13px;
+}
+
+/* ---------- DAG layer: hidden while the course examples take the canvas ---------- */
+.voyage-root .dag {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.voyage-root .dag .pnode,
+.voyage-root .dag .plot {
+  pointer-events: auto;
+}
+.voyage-root .lab.wide .lab-inner {
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 12.5px;
+}
+.voyage-root .lab.wide .lab-t {
+  font-size: 17px;
+}
+.voyage-root .lab.wide .lab-note {
+  font-size: 12px;
+}
+.voyage-root .lab.wide .ctable,
+.voyage-root .lab.wide .scan,
+.voyage-root .lab.wide .stage,
+.voyage-root .lab.wide .cmdlog,
+.voyage-root .lab.wide .tile,
+.voyage-root .lab.wide .cte,
+.voyage-root .lab.wide .plan-h,
+.voyage-root .lab.wide .plan-v {
+  font-size: 12.5px;
+}
+.voyage-root .lab.wide .ctable thead th,
+.voyage-root .lab.wide .cmdlog .txt,
+.voyage-root .lab.wide .cmdlog .cmd,
+.voyage-root .lab.wide .vs b {
+  font-size: 11.5px;
+}
+.voyage-root .lab.wide .ctable th,
+.voyage-root .lab.wide .ctable td {
+  padding: 4px 8px;
+}
+.voyage-root .lab.wide .day b {
+  font-size: 13.5px;
+}
+.voyage-root .counts-line {
+  margin-top: 0;
+  color: var(--v-ink);
+}
+.voyage-root .zline {
+  display: block;
+  padding: 3px 7px;
+  border-radius: 0.4rem;
+  background: var(--v-sunken);
+  color: var(--v-ink);
+  font: 500 10px var(--v-mono);
+  overflow-wrap: anywhere;
+}
+
+/* History, then the latest state (axis 3) */
+.voyage-root .scans,
+.voyage-root .stages,
+.voyage-root .cmdlog,
+.voyage-root .ctes,
+.voyage-root .tiles ul,
+.voyage-root .ctes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voyage-root .scans {
+  display: grid;
+  gap: 4px;
+}
+.voyage-root .scan {
+  display: grid;
+  grid-template-columns: 4.6rem 6rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4px 8px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--v-line);
+  background: var(--v-surface);
+  font-size: 11px;
+}
+.voyage-root .scan b {
+  color: var(--v-ink);
+}
+.voyage-root .scan.on {
+  border-color: var(--v-ok-line);
+  background: var(--v-ok-bg);
+}
+.voyage-root .scan-n {
+  font-size: 10px;
+}
+.voyage-root .scans.compact .scan {
+  grid-template-columns: 15px 1fr auto;
+  column-gap: 0.4rem;
+  row-gap: 0;
+  padding: 3px 6px;
+}
+.voyage-root .scans.compact .scan > span:not(.lab-flag) {
+  grid-column: 2;
+  font-size: 10px;
+}
+.voyage-root .scans.compact .scan > .lab-flag {
+  grid-row: 1;
+  grid-column: 3;
+}
+.voyage-root .scan-badge {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 99px;
+  background: var(--v-sunken);
+  color: var(--v-ink);
+  font: 600 9px var(--v-mono);
+}
+.voyage-root .stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.voyage-root .stages.compact {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+.voyage-root .stage {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 5px 8px;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--v-line-strong);
+  font-size: 11px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.voyage-root .stage.on {
+  border-style: solid;
+  border-color: var(--v-accent-muted);
+  background: var(--v-accent-subtle);
+}
+.voyage-root .stage b {
+  color: var(--v-ink);
+}
+.voyage-root .stage small {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 99px;
+  background: var(--v-sunken);
+  color: var(--v-ink);
+  font-size: 9px;
+}
+
+/* Redis commands: MISS, then a new read */
+.voyage-root .cmdlog {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+}
+.voyage-root .cmdlog li {
+  display: grid;
+  grid-template-columns: 2.6rem 3.6rem 1fr;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--v-line);
+}
+.voyage-root .cmdlog.untimed li {
+  grid-template-columns: 3.6rem 1fr;
+}
+.voyage-root .canvas[data-orient="v"] .lab:not(.wide) .cmdlog li {
+  grid-template-columns: 1.9rem 2.9rem 1fr;
+  gap: 0.3rem;
+}
+.voyage-root .canvas[data-orient="v"] .lab:not(.wide) .cmdlog.untimed li {
+  grid-template-columns: 3.2rem 1fr;
+}
+.voyage-root .cmdlog .t {
+  font-size: 10px;
+}
+.voyage-root .cmdlog .cmd {
+  font: 650 10.5px var(--v-mono);
+  color: var(--v-accent-fg);
+}
+.voyage-root .cmdlog .tone-miss .cmd {
+  color: var(--v-bad-fg);
+}
+.voyage-root .cmdlog .tone-pg .cmd {
+  color: var(--v-ink);
+}
+.voyage-root .cmdlog .txt {
+  font-family: var(--v-mono);
+  font-size: 10.5px;
+  color: var(--v-ink);
+  overflow-wrap: anywhere;
+}
+
+/* Tables of the worked examples (axes 4.2 and 1) */
+.voyage-root .ctable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.voyage-root .ctable th,
+.voyage-root .ctable td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--v-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.voyage-root .ctable thead th {
+  font: 600 9.5px var(--v-mono);
+  color: var(--v-muted);
+}
+.voyage-root .ctable tbody th,
+.voyage-root .ctable td {
+  color: var(--v-ink);
+  font-weight: 450;
+}
+.voyage-root .ctable tr.empty th,
+.voyage-root .ctable tr.empty td {
+  background: var(--v-warn-bg);
+}
+.voyage-root .ctable tr.on th,
+.voyage-root .ctable tr.on td {
+  background: var(--v-accent-subtle);
+}
+.voyage-root .ctable tr.repeat td,
+.voyage-root .ctable tr.repeat th {
+  background: var(--v-bad-bg);
+}
+.voyage-root .ctable tr.tie td,
+.voyage-root .ctable tr.tie th {
+  background: var(--v-accent-subtle);
+}
+.voyage-root .ctable .cur {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+}
+.voyage-root .ctable tfoot th,
+.voyage-root .ctable tfoot td {
+  border-bottom: 0;
+  font-weight: 650;
+}
+.voyage-root .ctable .sum.ok td {
+  color: var(--v-ok-fg);
+}
+.voyage-root .ctable .sum.bad td {
+  color: var(--v-bad-fg);
+}
+.voyage-root .ctable .rep {
+  color: var(--v-bad-fg);
+  font-size: 10px;
+}
+.voyage-root .ctable .cell {
+  display: inline-block;
+}
+.voyage-root .null {
+  font: 600 10px var(--v-mono);
+  color: var(--v-warn-fg);
+}
+.voyage-root .tbar {
+  display: inline-block;
+  vertical-align: middle;
+  width: 3.2rem;
+  height: 6px;
+  margin-right: 0.4rem;
+  border-radius: 6px;
+  background: var(--v-sunken);
+  overflow: hidden;
+}
+.voyage-root .tbar i {
+  display: block;
+  height: 100%;
+  background: var(--v-accent);
+}
+.voyage-root .versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.voyage-root .vs {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--v-line);
+}
+.voyage-root .vs b {
+  font: 600 11px var(--v-mono);
+  color: var(--v-ink);
+}
+.voyage-root .vs.ok {
+  border-color: var(--v-ok-line);
+  background: var(--v-ok-bg);
+}
+.voyage-root .vs.bad {
+  border-color: var(--v-bad-line);
+  background: var(--v-bad-bg);
+}
+.voyage-root .vs.bad b {
+  color: var(--v-bad-fg);
+}
+.voyage-root .duo {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 0.8rem;
+  align-items: start;
+}
+.voyage-root .duo-h {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--v-ink);
+}
+
+/* LAG / LEAD: the calendar strip */
+.voyage-root .strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.voyage-root .day {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 5px 7px 14px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--v-line);
+  background: var(--v-surface);
+  font-size: 10.5px;
+}
+.voyage-root .day b {
+  color: var(--v-ink);
+  font-size: 12px;
+}
+.voyage-root .day.none {
+  border-style: dashed;
+  background: var(--v-warn-bg);
+}
+.voyage-root .day.none b {
+  color: var(--v-warn-fg);
+  font-size: 10.5px;
+}
+.voyage-root .day.cur {
+  border-color: var(--v-accent);
+  background: var(--v-accent-subtle);
+}
+.voyage-root .day.lag,
+.voyage-root .day.lead {
+  border-color: var(--v-ok-line);
+  background: var(--v-ok-bg);
+}
+.voyage-root .day-tag {
+  position: absolute;
+  left: 7px;
+  bottom: 2px;
+  font: 650 9px var(--v-mono);
+  color: var(--v-ink);
+}
+
+/* NTILE groups */
+.voyage-root .tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.voyage-root .tiles.compact {
+  grid-template-columns: 1fr 1fr;
+}
+.voyage-root .tile {
+  padding: 5px 8px;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--v-line-strong);
+  font-size: 11px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.voyage-root .tile.on {
+  border-style: solid;
+  border-color: var(--v-accent-muted);
+  background: var(--v-accent-subtle);
+}
+.voyage-root .tile-h {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--v-ink);
+}
+.voyage-root .tiles li,
+.voyage-root .ctes ul li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--v-ink);
+}
+
+/* CTE steps */
+.voyage-root .ctes {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.voyage-root .ctes.compact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.voyage-root .cte {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--v-line-strong);
+  font-size: 11px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.voyage-root .cte.on {
+  border-style: solid;
+  border-color: var(--v-accent-muted);
+  background: var(--v-accent-subtle);
+}
+.voyage-root .cte > b {
+  color: var(--v-ink);
+}
+.voyage-root .cte > small {
+  font-size: 9.5px;
+}
+.voyage-root .ctes ul li.out {
+  color: var(--v-muted);
+  text-decoration: line-through;
+}
+.voyage-root .ctes ul li.win b {
+  color: var(--v-ok-fg);
+}
+.voyage-root .cte-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--v-muted);
+}
+
+/* EXPLAIN ANALYZE: rows read with and without the index */
+.voyage-root .plans {
+  display: grid;
+  gap: 8px;
+}
+.voyage-root .plan {
+  display: grid;
+  gap: 3px;
+}
+.voyage-root .plan-h {
+  font-size: 11px;
+  color: var(--v-ink);
+}
+.voyage-root .plan-bar {
+  display: block;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--v-sunken);
+  overflow: hidden;
+}
+.voyage-root .plan-bar i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: var(--v-bad);
+}
+.voyage-root .plan.p-idx .plan-bar i {
+  background: var(--v-ok);
+}
+.voyage-root .plan-v {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 10.5px;
+}
+.voyage-root .plan-v b {
+  color: var(--v-ink);
+}
+.voyage-root .plan-r {
+  font: 600 10px var(--v-mono);
+  color: var(--v-ink);
+  white-space: nowrap;
+}
+
+/* Phones: the band is narrow, the tables keep their columns */
+.voyage-root .canvas[data-orient="v"] .ctable th,
+.voyage-root .canvas[data-orient="v"] .ctable td {
+  padding: 2px 4px;
+  font-size: 10.5px;
+}
+.voyage-root .canvas[data-orient="v"] .versus,
+.voyage-root .canvas[data-orient="v"] .duo {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.voyage-root .canvas[data-orient="v"] .tbar {
+  width: 1.8rem;
 }
 
 /* Reduced motion: keep every state change, drop the movement. */

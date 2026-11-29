@@ -1,5 +1,17 @@
 # HANDOFF — reprise Rapidfox Academy
 
+## « Le voyage d'une donnée » : les quatre axes du cours (08/11/2026, ADR-0033)
+
+Branche `feat/voyage-quatre-axes`, depuis `main` dc1dfa7, sans fusion. Neuf scènes : 8 « Mesurer dans le temps » (axe 4.2) et 9 « Analyser en SQL » (axe 1), plus les comportements manquants des axes 3 et 4.1. Exemples du cours dans `frontend/src/voyage/course.ts` (testés par `course.test.ts`), panneaux dans `CourseLabs.tsx`. Backend : `scene` jusqu'à 9 pour le voyage. Résultats exacts dans PROGRESS. Aucune migration, aucune dépendance nouvelle.
+
+### À faire en local après revue et fusion autorisées
+
+- Conflit attendu avec `feat/campusequip-partie2` sur `EXPERIENCE_STEPS` (`curriculum_schema.py`), le message de `course_md.py`, les expressions des adresses (`useHashRoute.ts`, `teacher/routes.ts`), leurs tests et la ligne `experience` de COURSE-AUTHORING : garder 9 pour le voyage et 13 pour CampusEquip.
+- Mise en service : `docker compose build frontend backend`, `docker compose up -d --wait`, recharger la page.
+- Lancer `cd frontend && npm run test:e2e -- e2e/voyage.spec.ts` sur la stack locale (mis à jour pour neuf scènes, non lancé dans cette session).
+
+Prochaine action unique : revue de la branche par le propriétaire.
+
 ## CampusEquip : animation améliorée et accent vert (08/11/2026, ADR-0044)
 
 Branche `feat/campusequip-motion`, depuis `main` 1dfca25, sans fusion. Nouvelle expérience dans `frontend/src/campusequip/`, accent vert propre à l'expérience, `scripts/campusequip-css.mjs` retiré. Résultats exacts dans PROGRESS. Aucune migration, aucune dépendance nouvelle.

@@ -1,5 +1,21 @@
 # Progression vérifiée du projet — à mettre à jour à chaque session IA
 
+## 2026-11-08 — « Le voyage d'une donnée » : les quatre axes du cours (ADR-0033)
+
+Branche `feat/voyage-quatre-axes`, depuis `main` dc1dfa7, sans fusion. Neuf scènes : 1 à 7 complétées (axes 2, 3 et 4.1), 8 « Mesurer dans le temps » (axe 4.2) et 9 « Analyser en SQL » (axe 1). Cours relu en Vue étudiant, lecture seule ; seuls les exemples résolus des leçons sont repris, aucune donnée de mission notée.
+
+- PASS : `cd frontend && npx tsc --noEmit -p .`.
+- PASS : `npx vitest run` : 44 fichiers, 266 tests (nouveau `course.test.ts`, 9 tests : 1 750 ms contre 1 812,5, fenêtre vide à 0 et NULL, 28 DH contre 20, rangs, NTILE, LAG et LEAD, CTE, plan ; `model.test.ts` : scénario « Panne avant commit » (10 commandes au ROLLBACK, 16 après le commit, journal erreur puis succès), cinq scénarios × deux ordres jusqu'à 16 / 20 / 5 425,00 / 9 vérifiés, neuf scènes dans chaque scénario, panneau propre à chaque étape des scènes 8 et 9, récit de 170 caractères au plus, termes des définitions présents dans le glossaire, clé `shopflow:v1:revenue:2026-10-08` ; `voyage.test.tsx` : adresses 1 à 9, 10 refusée). Dans ce worktree, `src/student/PdfPreview.test.tsx` ne se charge pas (`node_modules` lié à l'autre copie, Vite refuse le worker PDF hors du dossier) : 7 tests, PASS dans la copie principale.
+- PASS : `npx vite build` : `VoyagePage` 116,0 Ko JS (36,9 gzip) et 36,2 Ko CSS (6,6 gzip), contre 84,0 et 27,2 Ko sur `main` ; `index` inchangé (~1 270 Ko).
+- PASS : `cd backend && python -m pytest -q tests/test_experiences.py tests/test_course_md.py` : 34 tests (`scene` 9 accepté pour le voyage, 10 refusé ; 8 refusé pour CampusEquip avec le message « de 1 à 7 »).
+- PASS, hors dépôt (banc d'essai Vite, pages étudiant et enseignant, `theme.ts`) :
+  - scènes 5 à 9 étape par étape, sans défilement de page ni contenu coupé dans le laboratoire, aucune erreur de console : étudiant à 1366×768, 1024×768, 768×1024, 390×844 et 375×667, enseignant à 1366×768 ; scénario « Panne avant commit » à 1366 (compteurs PostgreSQL 10 / 13 / 3 400,00 au ROLLBACK, 16 / 20 / 5 425,00 après le commit) ;
+  - carte Redis à 1024, 1180, 1280, 1366, 1440, 1920, 768 et 390 px : « cache » et « classement » jamais coupés (une ligne chacun sous 200 px) ;
+  - axe WCAG 2.1 A/AA en clair, sombre, Catppuccin clair et sombre, à 1366 et 390 px : chaque étape des scènes 5 à 9 (après la fin de son animation), les deux étapes de la panne avant commit, les quatre onglets de l'inspecteur et la question « Pourquoi les frais… » : 172 contrôles, aucune violation.
+- Corrigé pendant la vérification : onglet « Avant / après » de l'inspecteur, dont la valeur avec espaces rendait `aria-controls` invalide (relevé par axe, présent sur `main`) ; carte Redis trop étroite pour « classement » à 1180, 1280 et 768 px ; panneaux historique, MISS et invalidation coupés sur téléphone (version courte).
+- Captures (banc d'essai, données fictives et exemples du cours) : `docs/captures/voyage-quatre-axes/scenes-5-9-1366.jpg` (clair) et `scenes-5-9-telephone-390.jpg` (sombre).
+- NOT RUN : `npm run test:e2e` (stack et comptes de démonstration nécessaires ; `e2e/voyage.spec.ts` mis à jour pour neuf scènes) ; mode présentation réel (plein écran).
+
 ## 2026-11-08 — CampusEquip : animation améliorée et accent vert (ADR-0044)
 
 Branche `feat/campusequip-motion`, depuis `main` 1dfca25, sans fusion. Nouvelle version de l'expérience dans `frontend/src/campusequip/` (`motion`, déjà présent), accent vert propre à l'expérience, `scripts/campusequip-css.mjs` retiré. Modèle, données et fichiers servis inchangés. Données fictives uniquement.
