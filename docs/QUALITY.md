@@ -1,6 +1,6 @@
 # Qualité et preuves — ShopFlow Academy (P0-09)
 
-Toutes les commandes s'exécutent depuis `~/Developer/shopflow-academy`. Depuis le 28/10/2026, E2E, charge et persistance tournent **uniquement sur la stack de test** (`python3 scripts/test_stack.py up` : projet `shopflow-academy-test`, `127.0.0.1:3180`, base jetable, comptes fictifs dans `.local/test-stack-credentials.json`, jamais affichés) ; les scripts et Playwright refusent une adresse de production. Voir `docs/RUNBOOK.md` § Tests et ADR-0016.
+Toutes les commandes s'exécutent depuis `~/Developer/Academy/shopflow-academy`. Depuis le 28/10/2026, E2E, charge et persistance tournent **uniquement sur la stack de test** (`python3 scripts/test_stack.py up` : projet `shopflow-academy-test`, `127.0.0.1:3180`, base jetable, comptes fictifs dans `.local/test-stack-credentials.json`, jamais affichés) ; les scripts et Playwright refusent une adresse de production. Voir `docs/RUNBOOK.md` § Tests et ADR-0016.
 
 | Niveau | Commande | Couverture | Résultat (28/10/2026) |
 |---|---|---|---|
