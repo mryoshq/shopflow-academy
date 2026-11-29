@@ -1,5 +1,31 @@
 # HANDOFF — reprise Rapidfox Academy
 
+## Reprise unique — état au 29/11/2026 (à lire en premier)
+
+**En production** (`https://dataflow.mryoshq.com`, `main` 81e22ee) : dépôts ouverts jusqu'à la soutenance (#112, migration 0020), statistiques et mode projection (#113), nouvelle adresse (#116), dossiers sous `~/Developer/Academy` (#121). Frontend reconstruit le 29/11 (image d'aperçu des liens). Smoke public 18/18. Soutenances du 23/11 tenues.
+
+**Décisions du propriétaire à appliquer**
+- Grille d'oral validée (23/11), sur 20 par étudiant : présentation 4, démonstration 4, réponses aux questions 6, maîtrise individuelle de sa partie 4, respect du temps 2. Pondération dans la note finale : à décider. Issue #109.
+- Statut « Rattrapage » par étudiant (compte actif, hors équipes, créneaux, notation de soutenance et statistiques). Issue #114.
+- Parcours réduit pour les étudiants sans projet (#108) : contenu proposé, non validé.
+- Renommage en **DataFlow KWS** : #117 (marque), #118 (identifiants techniques), #119 (documentation).
+- Les principes de communication du propriétaire sont personnels : **jamais dans ce dépôt**.
+
+**Issues ouvertes, dans l'ordre proposé**
+1. #120 vérifier la production sur la nouvelle adresse (smoke 18/18 fait le 29/11 ; reste e-mail de test et notifications push).
+2. #109 grille d'oral, puis #114 rattrapage (notes de fin de module).
+3. #117, #118, #119 renommage DataFlow KWS.
+4. #111 espace direction amélioré ; #108 parcours réduit ; #104 Rafi dans le voyage.
+
+**Travail local non poussé (Mac, risque de perte)**
+- Commit local `ca60de3` sur `feat/campusequip-partie2` (34 fichiers, en retard sur `main`, 6 fichiers en commun) : à pousser et ouvrir en PR.
+- Worktree `~/Developer/Academy/shopflow-academy-voyage` sur `feat/voyage-quatre-axes` : à vérifier et pousser.
+- `COURSE-AUTHORING-MD.md` non suivi dans le clone principal.
+
+**Reprendre dans une nouvelle session** : cloud (claude.ai/code sur ce dépôt) ou locale (`claude` dans `~/Developer/Academy/shopflow-academy`). Premier message : « Lis docs/HANDOFF.md et reprends à la prochaine tâche unique ». Toute commande Docker ou tout fichier du Mac passe par une session locale.
+
+**Prochaine tâche unique** : issue #109 (grille d'oral), après confirmation du propriétaire.
+
 ## Nouvelle adresse dataflow.mryoshq.com (26/11/2026, ADR-0052)
 
 - **Fait (hors dépôt, 25/11)** : compte Cloudflare mryoshq, tunnel dédié `dataflow` (connecteur en conteneur, `~/Developer/tunnels`), `.env` de production basculé (`APP_BASE_URL`, `APP_EXTRA_ORIGINS` avec l'ancienne origine, `SMTP_FROM` sur `mail.mryoshq.com`), backend recréé et sain. Sauvegarde : `.env.bak-2026-11-25`.
@@ -10,7 +36,7 @@
 
 ## Statistiques pour la direction et la projection (21/11/2026, issue #110)
 
-Branche `claude/lucid-brahmagupta-htwgun-stats`, PR vers `main`, sans fusion ni déploiement tant que le propriétaire n'a pas tout validé. Indépendante de #107 (aucune migration).
+PR #113 fusionnée et en service le 23/11/2026.
 
 ### À faire en local après accord du propriétaire
 - `docker compose build backend frontend` puis `docker compose up -d --wait` ; vérifier `#/statistiques` et l'onglet « Statistiques » d'un compte Administration.
@@ -20,7 +46,7 @@ Prochaine action unique : revue de la PR par le propriétaire.
 
 ## Soutenances du 23/11 : dépôts jusqu'à la soutenance (21/11/2026, issue #107)
 
-Branche `claude/lucid-brahmagupta-htwgun-depots`, PR vers `main`, **sans fusion ni déploiement** tant que le propriétaire n'a pas tout validé. Issues suivantes : #108 (parcours réduit), #109 (grille d'oral), #110 (statistiques), #111 (espace direction).
+PR #112 fusionnée et en service le 23/11/2026 (migration 0020 appliquée, sauvegarde `avant-0020-depots`). Issues suivantes : #108 (parcours réduit), #109 (grille d'oral), #110 (statistiques), #111 (espace direction).
 
 ### À faire en local après accord du propriétaire
 - Sauvegarde vérifiée, puis `docker compose build backend frontend` et `docker compose up -d --wait` (migration `0020_deposit_close` appliquée au démarrage) ; une seule tête Alembic `0020_deposit_close`.
