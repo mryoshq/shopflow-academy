@@ -1,5 +1,11 @@
 # Progression vérifiée du projet — à mettre à jour à chaque session IA
 
+## 2026-11-29 — Reprise et état du dépôt
+
+- #112 et #113 en service depuis le 23/11 (sauvegarde vérifiée avant la migration 0020, smoke 16/16 local et 18/18 public).
+- #121 (dossiers sous `~/Developer/Academy`) : conflit avec #116 résolu par fusion de `main` (`docs/RUNBOOK.md`), `docs/QUALITY.md` corrigé. PASS : `python3 scripts/verify_kit.py`, `pytest tests/test_login_sheets.py tests/test_production.py` (38), `tests/test_kit.py` (4), CI verte.
+- 29/11 sur le Mac : `main` à jour, frontend reconstruit sans étudiant actif, smoke public 18/18, `.env` présent et `BACKUP_DIR` à jour, copie `.env.bak-2026-11-25` supprimée.
+
 ## 2026-11-21 — Statistiques, direction et projection (issue #110)
 
 Branche `claude/lucid-brahmagupta-htwgun-stats`, depuis `main` dc1dfa7. Non déployé (accord du propriétaire attendu).
